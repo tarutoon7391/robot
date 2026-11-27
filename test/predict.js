@@ -22,8 +22,8 @@ function predictingClient(name, spec, script) {
     ar.oils = m.oi.map((o) => ({ x: o[0], y: o[1], r: o[2], life: o[3], max: o[4] }));
     m.b.forEach((q, i) => {
       const b = ar.bots[i], f = q[5];
-      Object.assign(b, { x: q[0], y: q[1], th: q[2], L: q[3], R: q[4], out: !!(f & 1), wings: !!(f & 2), wingUsed: !!(f & 4), liftT: q[6], deployT: q[7], stealthT: q[8], boostT: q[9], barrierT: q[10], pushF: q[11], press: q[12], kx: q[15], ky: q[16], lastLift: q[17], contactTick: q[18], outTick: q[19] });
-      b.skills.forEach((id, k) => { b.uses[id] = q[13][k]; b.cd[id] = q[14][k]; });
+      Object.assign(b, { x: q[0], y: q[1], th: q[2], L: q[3], R: q[4], out: !!(f & 1), wings: !!(f & 2), liftT: q[6], deployT: q[7], stealthT: q[8], boostT: q[9], barrierT: q[10], pushF: q[11], press: q[12], kx: q[15], ky: q[16], lastLift: q[17], contactTick: q[18], outTick: q[19], wingT: q[20] || 0 });
+      b.skills.forEach((id, k) => { b.cd[id] = q[14][k]; });
       ar.sense(b);
     });
   }

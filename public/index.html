@@ -231,7 +231,7 @@ kbd { display: inline-block; min-width: 22px; text-align: center; padding: 0 6px
           <li>土俵から出たら負け。2本先取で勝ち。1ラウンド30秒</li>
           <li>時間切れは土俵のまん中に近いほうの勝ち</li>
           <li>横・うしろから押すと強い。くさびは正面から勢いよく当たると相手をすくい上げる</li>
-          <li>パーツはコスト12まで。技(ボタンで使うパーツ)は3つまで</li>
+          <li>パーツはコスト12まで。技(ボタンで使うパーツ)は3つまで。技は回数制限なしで、クールタイムが終わるとまた使える</li>
         </ul>
       </div>
     </div>
@@ -1124,10 +1124,9 @@ function skillChip(bot, id, label) {
   const P = PART_BY[id], rule = SKILL_RULE[id];
   let cls = 'sk', st;
   const active = (id === 'stealth' && bot.stealthT > 0) || (id === 'barrier' && bot.barrierT > 0) || (id === 'boost' && bot.boostT > 0) || (id === 'wings' && (bot.wings || bot.deployT > 0));
-  if (active) { cls += ' on'; st = id === 'wings' ? '開いた' : '発動中'; }
-  else if (bot.uses[id] <= 0 || (id === 'wings' && bot.wingUsed)) { cls += ' used'; st = 'なし'; }
-  else if (bot.cd[id] > 0) st = (bot.cd[id] / HZ).toFixed(1);
-  else { cls += ' ready'; st = rule.uses >= 99 ? 'OK' : '×' + bot.uses[id]; }
+  if (active) { cls += ' on'; st = '発動中'; }
+  else if (bot.cd[id] > 0) st = (bot.cd[id] / HZ).toFixed(1) + '秒';
+  else { cls += ' ready'; st = 'OK'; }
   return '<span class="' + cls + '">' + (label ? '<kbd>' + esc(label) + '</kbd>' : '') + P.icon + esc(P.name) + ' ' + st + '</span>';
 }
 function hudSide(i) {
@@ -1259,10 +1258,10 @@ function restoreArena(ar, m) {
   m.b.forEach((q, i) => {
     const bot = ar.bots[i], f = q[5];
     bot.x = q[0]; bot.y = q[1]; bot.th = q[2]; bot.L = q[3]; bot.R = q[4];
-    bot.out = !!(f & 1); bot.wings = !!(f & 2); bot.wingUsed = !!(f & 4);
+    bot.out = !!(f & 1); bot.wings = !!(f & 2);
     bot.liftT = q[6]; bot.deployT = q[7]; bot.stealthT = q[8]; bot.boostT = q[9]; bot.barrierT = q[10]; bot.pushF = q[11]; bot.press = q[12];
-    bot.skills.forEach((id, k) => { bot.uses[id] = q[13][k]; bot.cd[id] = q[14][k]; });
-    bot.kx = q[15]; bot.ky = q[16]; bot.lastLift = q[17]; bot.contactTick = q[18]; bot.outTick = q[19];
+    bot.skills.forEach((id, k) => { bot.cd[id] = q[14][k]; });
+    bot.kx = q[15]; bot.ky = q[16]; bot.lastLift = q[17]; bot.contactTick = q[18]; bot.outTick = q[19]; bot.wingT = q[20] || 0;
     ar.sense(bot);
   });
 }

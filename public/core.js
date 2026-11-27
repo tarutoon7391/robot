@@ -36,22 +36,23 @@ const PARTS = [
   { id: 'blade', name: 'ブレード', icon: '🗡️', kind: 'pass', lv: [3], desc: 'どの形でも、正面から勢いよく当たると相手をすくい上げる。' },
   { id: 'fumbari', name: 'ふんばり', icon: '🦶', kind: 'pass', lv: [2], desc: '土俵ぎわでは、押されたときの相手の力が 0.65 倍。' },
   { id: 'cannon', name: 'キャノン', icon: '💥', kind: 'act', lv: [3], desc: '前に弾を撃つ。当たった相手を大きくはじき飛ばす。2.5秒ごとに撃てる。' },
-  { id: 'warp', name: 'ワープ', icon: '✨', kind: 'act', lv: [4], desc: '相手のうしろへ瞬間移動して、相手のほうを向く。1ラウンド2回。' },
-  { id: 'stealth', name: 'ステルス', icon: '👻', kind: 'act', lv: [2], desc: '3秒間すがたが消える。CPUはあなたを見失う。1ラウンド1回。' },
-  { id: 'boost', name: 'ブースト', icon: '🚀', kind: 'act', lv: [2], desc: '1秒間、速さ1.6倍・押す力1.25倍。1ラウンド3回。' },
-  { id: 'wings', name: 'つばさ', icon: '🪶', kind: 'act', lv: [2], desc: '開くと横から押されても正面と同じ強さ・すくい上げされない。開くとき0.5秒止まる。1ラウンド1回。' },
-  { id: 'barrier', name: 'バリア', icon: '💠', kind: 'act', lv: [3], desc: '2秒間、押されても相手の力0.3倍。弾もすくい上げもきかない。1ラウンド1回。' },
-  { id: 'oil', name: 'オイル', icon: '🛢️', kind: 'act', lv: [2], desc: 'うしろに油をまく。上に乗ったロボはタイヤがすべる(6秒)。1ラウンド2回。' },
+  { id: 'warp', name: 'ワープ', icon: '✨', kind: 'act', lv: [4], desc: '相手のうしろへ瞬間移動して、相手のほうを向く。6秒ごとに使える。' },
+  { id: 'stealth', name: 'ステルス', icon: '👻', kind: 'act', lv: [2], desc: '3秒間すがたが消える。CPUはあなたを見失う。12秒ごとに使える。' },
+  { id: 'boost', name: 'ブースト', icon: '🚀', kind: 'act', lv: [2], desc: '1秒間、速さ1.6倍・押す力1.25倍。4秒ごとに使える。' },
+  { id: 'wings', name: 'つばさ', icon: '🪶', kind: 'act', lv: [2], desc: '6秒間つばさを開く。横から押されても正面と同じ強さ・すくい上げされない。開くとき0.5秒止まる。12秒ごとに使える。' },
+  { id: 'barrier', name: 'バリア', icon: '💠', kind: 'act', lv: [3], desc: '2秒間、押されても相手の力0.3倍。弾もすくい上げもきかない。10秒ごとに使える。' },
+  { id: 'oil', name: 'オイル', icon: '🛢️', kind: 'act', lv: [2], desc: 'うしろに油をまく。上に乗ったロボはタイヤがすべる(6秒)。5秒ごとに使える。' },
 ];
 const PART_BY = {}; PARTS.forEach((p) => { PART_BY[p.id] = p; });
+/* 技は回数制限なし。使ったときからクールタイム(cd)が始まり、0になるとまた使える。dur は効いている時間 */
 const SKILL_RULE = {
-  cannon: { uses: 99, cd: sec(2.5) }, warp: { uses: 2, cd: sec(1) }, stealth: { uses: 1, dur: sec(3) }, boost: { uses: 3, cd: sec(0.4), dur: sec(1) },
-  wings: { uses: 1 }, barrier: { uses: 1, dur: sec(2) }, oil: { uses: 2, cd: sec(0.6) },
+  cannon: { cd: sec(2.5) }, warp: { cd: sec(6) }, stealth: { cd: sec(12), dur: sec(3) }, boost: { cd: sec(4), dur: sec(1) },
+  wings: { cd: sec(12), dur: sec(6) }, barrier: { cd: sec(10), dur: sec(2) }, oil: { cd: sec(5) },
 };
 const TACTICS = {
   find: { rush: 'まっすぐ突撃', flank: '回りこんで横から', wait: '待ちかまえる' },
   edge: { safe: '早めにもどる', brave: 'ぎりぎりまでねばる' },
-  wing: { start: 'はじめに開く', pushed: '押されたら開く' },
+  wing: { start: '使えるたびに開く', pushed: '押されたら開く' },
 };
 /* CPUロボ(勝ち抜きの順番)。skill が高いほど反応が速く、ねらいが正確。CPUもコスト12までのパーツを使う */
 const CPUS = [
@@ -66,7 +67,7 @@ const CPUS = [
   { id: 'tsubaki', name: 'ツバキ', color: '#FF8FB8', shape: 'wedge', drive: 'speed', find: 'rush', edge: 'safe', wing: 'pushed', skill: 0.55, stars: 4,
     parts: { boost: 1, oil: 1 }, desc: '速いくさび。ブーストで突っこんですくい上げる。うしろに油をまく。' },
   { id: 'yokozuna', name: 'ヨコヅナ', color: '#FF5A5A', shape: 'wedge', drive: 'power', find: 'rush', edge: 'brave', wing: 'start', skill: 0.95, stars: 5,
-    parts: { power: 2, cannon: 1, boost: 1, wings: 1 }, desc: '最後の強敵。はじめにつばさを開き、キャノンとブーストで攻めてくる。' },
+    parts: { power: 3, turn: 1, boost: 1, wings: 1 }, desc: '最後の強敵。パワー最大のくさびで、つばさを開いてはブーストで当たり直してくる。' },
 ];
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -98,31 +99,31 @@ function makeBot(spec, x, y, th) {
   const b = {
     x, y, th, name: spec.name, color: spec.color, shape: SHAPES[spec.shape] ? spec.shape : 'square', drive: DRIVES[spec.drive] ? spec.drive : 'balance',
     L: 0, R: 0, out: false, outTick: null, press: 0, pushF: 0, pushTotal: 0, contactTick: -1e9, spdMul: 1,
-    liftT: 0, lastLift: -1e9, wings: false, deployT: 0, wingUsed: false, cl: 'black', cr: 'black', start: { x, y, th },
-    stealthT: 0, boostT: 0, barrierT: 0, kx: 0, ky: 0, uses: {}, cd: {},
+    liftT: 0, lastLift: -1e9, wings: false, wingT: 0, deployT: 0, cl: 'black', cr: 'black', start: { x, y, th },
+    stealthT: 0, boostT: 0, barrierT: 0, kx: 0, ky: 0, cd: {},
   };
   b.mods = modsOf(spec);
   b.skills = activeList(spec.parts);
   b.hasParts = Object.assign({}, spec.parts || {});
-  for (const id of b.skills) { b.uses[id] = SKILL_RULE[id].uses; b.cd[id] = 0; }
+  for (const id of b.skills) b.cd[id] = 0;
   return b;
 }
-/* つばさを開く:0.5秒止まる。開くと横から押されても正面と同じ強さで耐え、すくい上げられない。回るのは0.85倍 */
+/* つばさを開く:0.5秒止まってから6秒開く。開いている間は横から押されても正面と同じ強さで耐え、すくい上げられない。回るのは0.85倍 */
 function deploy(b) {
-  if (b.wingUsed || b.out) return false;
-  b.wingUsed = true; b.deployT = SIM.DEPLOY_T; b.L = b.R = 0;
+  if (b.wings || b.deployT > 0 || b.out) return false;
+  b.deployT = SIM.DEPLOY_T; b.L = b.R = 0;
   return true;
 }
 function canUse(b, id) {
-  return !!id && b.skills.includes(id) && !b.out && b.uses[id] > 0 && !(b.cd[id] > 0) && b.deployT === 0 &&
-    !(id === 'wings' && (b.wings || b.wingUsed)) && !(id === 'stealth' && b.stealthT > 0) && !(id === 'barrier' && b.barrierT > 0) && !(id === 'boost' && b.boostT > 0);
+  return !!id && b.skills.includes(id) && !b.out && !(b.cd[id] > 0) && b.deployT === 0 &&
+    !(id === 'wings' && b.wings) && !(id === 'stealth' && b.stealthT > 0) && !(id === 'barrier' && b.barrierT > 0) && !(id === 'boost' && b.boostT > 0);
 }
 /* 技を使う。できたら true */
 function useSkill(ar, b, id) {
   if (!canUse(b, id)) return false;
   const i = ar.bots.indexOf(b), op = ar.bots[1 - i], rule = SKILL_RULE[id], ev = ar.pending;
   if (id === 'warp' && (!op || op.out)) return false;
-  b.uses[id]--; b.cd[id] = rule.cd || 0;
+  b.cd[id] = rule.cd;
   const c = Math.cos(b.th), s = Math.sin(b.th);
   if (id === 'cannon') {
     const mx = b.x + c * (SIM.HALF + 2), my = b.y + s * (SIM.HALF + 2);
@@ -161,6 +162,7 @@ class Arena {
     this.pending = [];
     for (const b of bots) {
       if (b.stealthT > 0) b.stealthT--; if (b.boostT > 0) b.boostT--; if (b.barrierT > 0) b.barrierT--;
+      if (b.wingT > 0 && --b.wingT === 0) b.wings = false; // つばさを閉じる
       for (const k in b.cd) if (b.cd[k] > 0) b.cd[k]--;
     }
     this.oils = this.oils.filter((o) => --o.life > 0);
@@ -168,7 +170,7 @@ class Arena {
       b.spdMul = DRIVES[b.drive].speed * b.mods.spd * (b.boostT > 0 ? SIM.BOOST_SPD : 1) * (b.wings ? SIM.WING_SPEED : 1);
       if (b.out) return { dx: 0, dy: 0 };
       if (b.deployT > 0) { // つばさを開いている間は止まる
-        b.deployT--; if (b.deployT === 0) { b.wings = true; ev.push({ k: 'wing', i }); }
+        b.deployT--; if (b.deployT === 0) { b.wings = true; b.wingT = SKILL_RULE.wings.dur; ev.push({ k: 'wing', i }); }
         return { dx: 0, dy: 0 };
       }
       let grip = b.liftT > 0 ? SIM.LIFT_GRIP : 1; // 浮かされている間はタイヤが空回り
