@@ -1,0 +1,16 @@
+{
+  "name": "robot",
+  "version": "1.0.0",
+  "description": "ロボ相撲バトル - パーツをカスタマイズして戦うロボット相撲(オンライン対戦つき)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

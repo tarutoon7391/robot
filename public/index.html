@@ -1,0 +1,1362 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ロボ相撲バトル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #EEF3FF; --panel: #FFFFFF; --ink: #1B2240; --sub: #5A6488; --line: #D5DEF5;
+  --accent: #FF7A45; --accent-d: #E85F2A; --blue: #3DB8FF; --navy: #15172A; --ok: #1E9E5A; --ng: #E8457A; --yellow: #FFC93C; --violet: #8B6CFF;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Meiryo', sans-serif;
+  font-weight: 500; line-height: 1.6; min-height: 100vh;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+input { font: inherit; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: var(--navy); color: #fff; }
+header.top .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: .04em; background: none; border: 0; color: #fff; padding: 0; }
+header.top .logo i { width: 26px; height: 26px; border-radius: 8px; background: var(--accent); display: inline-block; position: relative; }
+header.top .logo i::after { content: ''; position: absolute; right: 4px; top: 5px; width: 4px; height: 16px; background: #fff; border-radius: 2px; }
+.icon-btn { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 4px 14px; font-size: 14px; color: #fff; }
+h1, h2, h3 { margin: 0; line-height: 1.3; }
+h2 { font-size: 22px; font-weight: 800; }
+h3 { font-size: 16px; font-weight: 800; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: 0 4px 14px rgba(27,34,64,.06); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.between { justify-content: space-between; }
+.sub { color: var(--sub); font-size: 14px; }
+.btn { border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 8px 16px; font-weight: 700; transition: transform .08s, background .15s; }
+.btn:hover:not(:disabled) { background: #F5F8FF; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: var(--accent-d); }
+.btn.sm { padding: 3px 10px; font-size: 13px; border-radius: 9px; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn:focus-visible, .seg button:focus-visible, .cpu:focus-visible, .sw:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 9px; border-radius: 999px; background: #EEF3FF; border: 1px solid var(--line); color: var(--sub); white-space: nowrap; }
+.chip.ok { background: #E3F7EC; border-color: #A8E2C2; color: var(--ok); }
+.chip.hot { background: #FFF0E8; border-color: #FFC6AE; color: var(--accent-d); }
+.chip.act { background: #F0ECFF; border-color: #CFC3FF; color: #6A4FE0; }
+
+/* ---- ホーム ---- */
+.hero { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: center; }
+.hero canvas { width: 100%; aspect-ratio: 1; border-radius: 24px; background: #15172A; display: block; }
+.hero h1 { font-size: 40px; font-weight: 800; letter-spacing: .03em; }
+.hero h1 span { color: var(--accent); }
+.menu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
+.bigbtn.online { border-color: #CFC3FF; background: linear-gradient(160deg, #FFFFFF 40%, #F3EFFF); }
+.status { margin-top: 14px; background: #F5F8FF; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-height: 52px; }
+.status .code { font-size: 40px; font-weight: 800; letter-spacing: .2em; color: var(--violet); line-height: 1.1; }
+.status.ng { background: #FFF0F4; border-color: #F6B7C9; color: #B0284F; }
+.dotty::after { content: ''; animation: dotty 1.2s steps(4) infinite; }
+@keyframes dotty { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+.ping { font-size: 12px; color: var(--sub); }
+.bigbtn { text-align: left; border: 2px solid var(--line); background: #fff; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; min-height: 120px; transition: transform .1s, border-color .15s, box-shadow .15s; }
+.bigbtn:hover { border-color: var(--accent); box-shadow: 0 6px 18px rgba(255,122,69,.18); transform: translateY(-2px); }
+.bigbtn b { font-size: 20px; font-weight: 800; }
+.bigbtn .em { font-size: 26px; }
+.bigbtn span { color: var(--sub); font-size: 14px; }
+.how { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.how ul { margin: 8px 0 0; padding-left: 20px; }
+.how li { margin: 2px 0; }
+kbd { display: inline-block; min-width: 22px; text-align: center; padding: 0 6px; border: 1px solid #C9D3F0; border-bottom-width: 3px; border-radius: 6px; background: #fff; font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1.5; }
+
+/* ---- ガレージ ---- */
+.garage { display: grid; grid-template-columns: 330px 1fr; gap: 18px; align-items: start; }
+.sticky { position: sticky; top: 12px; }
+.preview canvas { width: 100%; aspect-ratio: 1; border-radius: 16px; background: #15172A; display: block; }
+.stats { margin-top: 14px; display: grid; gap: 7px; }
+.stat { display: grid; grid-template-columns: 92px 1fr 48px; gap: 8px; align-items: center; font-size: 14px; }
+.stat .bar { height: 10px; background: #EEF3FF; border-radius: 99px; overflow: hidden; }
+.stat .bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .25s; }
+.stat em { font-style: normal; font-weight: 800; text-align: right; font-size: 13px; }
+.field { margin-bottom: 16px; }
+.field > label, .field > .lbl { display: block; font-weight: 800; margin-bottom: 6px; }
+.field .desc { font-size: 13px; color: var(--sub); margin-top: 6px; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.seg button { border: 2px solid var(--line); background: #fff; border-radius: 10px; padding: 5px 14px; font-weight: 700; }
+.seg button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.seg button:disabled { opacity: .35; cursor: not-allowed; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.sw { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--line); }
+.sw[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+.txt { border: 2px solid var(--line); border-radius: 10px; padding: 6px 12px; width: 100%; max-width: 280px; background: #fff; }
+.sec { margin-top: 18px; }
+
+/* パーツ */
+.costbox { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; background: #F5F8FF; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 10px 0 12px; }
+.costbox .big { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.costbox .big small { font-size: 14px; color: var(--sub); }
+.costbar { height: 14px; background: #fff; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; display: flex; }
+.costbar i { display: block; height: 100%; border-right: 1px solid #fff; }
+.slots { font-size: 13px; color: var(--sub); }
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.part { display: grid; grid-template-columns: 40px 1fr; gap: 4px 10px; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; background: #fff; }
+.part.on { border-color: var(--accent); background: #FFF8F3; }
+.part.act.on { border-color: var(--violet); background: #F7F4FF; }
+.part .pi { font-size: 26px; line-height: 1; grid-row: span 2; text-align: center; padding-top: 2px; }
+.part .pt { font-weight: 800; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.part .pd { font-size: 12.5px; color: var(--sub); grid-column: 2; }
+.part .pc { grid-column: 2; margin-top: 4px; }
+.part .seg button { padding: 2px 10px; font-size: 13px; border-radius: 8px; }
+.slotkeys { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+
+/* ---- 相手えらび ---- */
+.cpus { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
+.cpu { text-align: left; border: 2px solid var(--line); background: #fff; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.cpu:hover:not(:disabled) { border-color: var(--accent); }
+.cpu canvas { width: 72px; height: 72px; border-radius: 14px; background: #15172A; }
+.cpu .nm { font-size: 18px; font-weight: 800; }
+.cpu .ds { font-size: 13px; color: var(--sub); }
+.cpu .stars { color: var(--yellow); letter-spacing: 1px; font-size: 14px; }
+.cpu .pp { font-size: 18px; letter-spacing: 2px; }
+.cpu:disabled { opacity: .5; }
+.cpu .lock { position: absolute; top: 10px; right: 12px; font-size: 12px; font-weight: 800; color: var(--sub); }
+.cpu .won { position: absolute; top: 10px; right: 12px; }
+
+/* ---- 対戦 ---- */
+#sBattle .wrap { max-width: 1000px; padding-top: 10px; }
+.hud { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: stretch; }
+.hside { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hside.right { text-align: right; align-items: flex-end; }
+.hside .nm { font-weight: 800; font-size: 17px; display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; max-width: 100%; }
+.hside .nm i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; flex: none; }
+.hside .meta { font-size: 12px; color: var(--sub); }
+.hside .meta b { color: var(--ng); }
+.dots { display: inline-flex; gap: 4px; }
+.dots b { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); display: inline-block; }
+.dots b.on { background: var(--yellow); border-color: #E0A800; }
+.sks { display: flex; gap: 5px; flex-wrap: wrap; }
+.hside.right .sks { justify-content: flex-end; }
+.sk { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; border-radius: 8px; padding: 1px 7px; border: 1px solid var(--line); background: #F5F8FF; color: var(--sub); white-space: nowrap; }
+.sk.ready { background: #F0ECFF; border-color: #CFC3FF; color: #5B3FD6; }
+.sk.on { background: #FFF0E8; border-color: #FFC6AE; color: var(--accent-d); }
+.sk.used { opacity: .45; }
+.sk kbd { font-size: 10px; min-width: 16px; padding: 0 3px; border-bottom-width: 2px; }
+.hmid { text-align: center; display: flex; flex-direction: column; justify-content: center; }
+.hmid .rd { font-size: 13px; font-weight: 800; color: var(--sub); }
+.hmid .tm { font-size: 34px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hmid .tm.low { color: var(--ng); }
+.stage { position: relative; margin: 10px auto 0; width: min(100%, calc(100vh - 320px)); min-width: 260px; }
+.stage canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 22px; background: #E8F0FF; }
+.banner { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+.banner .big { font-size: clamp(36px, 9vw, 72px); font-weight: 800; color: #fff; -webkit-text-stroke: 7px var(--navy); paint-order: stroke fill; line-height: 1.1; white-space: nowrap; }
+.banner .small { display: inline-block; margin-top: 8px; background: rgba(21,23,42,.86); color: #fff; border-radius: 12px; padding: 4px 14px; font-weight: 700; font-size: 15px; }
+.banner.pop .big { animation: pop .35s ease-out; }
+@keyframes pop { from { transform: scale(1.6); opacity: .2; } to { transform: scale(1); opacity: 1; } }
+.meter { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; margin: 10px auto 0; width: min(100%, calc(100vh - 320px)); min-width: 260px; font-size: 12px; font-weight: 800; color: var(--sub); }
+.meter .mb { height: 12px; border-radius: 99px; background: #DDE5FA; position: relative; overflow: hidden; }
+.meter .mb i { position: absolute; top: 0; bottom: 0; transition: width .12s; }
+.meter .mb i.l { left: 0; }
+.meter .mb i.r { right: 0; }
+.meter .mb::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: #fff; }
+.under { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px auto 0; width: min(100%, calc(100vh - 320px)); min-width: 260px; }
+.keys { font-size: 13px; color: var(--sub); }
+.keys kbd { font-size: 12px; }
+.pad { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 10px auto 0; width: min(100%, calc(100vh - 320px)); min-width: 260px; user-select: none; -webkit-user-select: none; touch-action: none; }
+.pad .grp { display: flex; gap: 8px; }
+.pad button { width: 60px; height: 60px; border-radius: 18px; border: 2px solid var(--line); background: #fff; font-size: 24px; font-weight: 800; touch-action: none; }
+.pad button.on { background: var(--navy); color: #fff; }
+.pad .skp button { width: 52px; font-size: 22px; }
+
+/* ---- ダイアログ ---- */
+.modal { position: fixed; inset: 0; background: rgba(21,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+.modal .box { background: #fff; border-radius: 20px; padding: 22px; width: min(520px, 100%); max-height: 90vh; overflow: auto; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.res-title { font-size: 30px; font-weight: 800; text-align: center; }
+.res-title.win { color: var(--accent); }
+.hist { margin: 14px 0; display: grid; gap: 6px; }
+.hist div { background: #F5F8FF; border-radius: 10px; padding: 6px 12px; font-size: 14px; }
+.foot { margin-top: 26px; font-size: 12px; color: var(--sub); text-align: center; }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero canvas { max-width: 260px; margin: 0 auto; }
+  .hero h1 { font-size: 32px; text-align: center; }
+  .menu, .how, .parts { grid-template-columns: 1fr; }
+  .garage { grid-template-columns: 1fr; }
+  .sticky { position: static; }
+  .preview { max-width: 360px; }
+  .hud { grid-template-columns: 1fr 1fr; }
+  .hmid { grid-column: span 2; order: -1; }
+  .stage, .meter, .under, .pad { width: min(100%, calc(100vh - 420px)); }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="logo" id="goHome" type="button" aria-label="ホームへ"><i></i>ロボ相撲バトル</button>
+  <button class="icon-btn" id="soundBtn" type="button">効果音:オン</button>
+</header>
+
+<!-- ===== ホーム ===== -->
+<section class="screen" id="sHome">
+  <div class="wrap">
+    <div class="hero">
+      <canvas id="homeCv" width="600" height="600" aria-label="自分のロボット"></canvas>
+      <div>
+        <h1>ロボ相撲<span>バトル</span></h1>
+        <p class="sub" style="font-size:16px;margin:8px 0 0">自分でロボットを動かして、相手を土俵の外へ押し出そう。<br>コストの上限まで、好きなパーツや技を詰めこめる。</p>
+        <p style="margin:10px 0 0" id="homeInfo"></p>
+      </div>
+    </div>
+    <div class="menu">
+      <button class="bigbtn" id="mSolo" type="button"><span class="em">🥊</span><b>ひとりで</b><span>CPUロボ6体と勝ち抜き戦</span></button>
+      <button class="bigbtn" id="mDuo" type="button"><span class="em">🤝</span><b>ふたりで</b><span>1台のパソコンで対戦(1P:WASD/2P:矢印キー)</span></button>
+      <button class="bigbtn online" id="mOnline" type="button"><span class="em">🌐</span><b>オンライン対戦</b><span>ネットのだれかと対戦。ルームコードで友だちとも</span></button>
+      <button class="bigbtn" id="mGarage" type="button"><span class="em">🔧</span><b>ガレージ</b><span>形・型・パーツ・技をカスタマイズ。テスト走行・オート観戦も</span></button>
+    </div>
+    <div class="how">
+      <div class="card">
+        <h3>そうさ(ひとりで)</h3>
+        <ul>
+          <li><kbd>↑</kbd><kbd>W</kbd> 前へ / <kbd>↓</kbd><kbd>S</kbd> うしろへ</li>
+          <li><kbd>←</kbd><kbd>A</kbd> <kbd>→</kbd><kbd>D</kbd> 回る(前・うしろといっしょに押すとカーブ)</li>
+          <li>技:<kbd>J</kbd><kbd>K</kbd><kbd>L</kbd>(または <kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd>。1つめの技は <kbd>Space</kbd> でも)</li>
+          <li><kbd>Esc</kbd> 一時停止</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>ルール</h3>
+        <ul>
+          <li>土俵から出たら負け。2本先取で勝ち。1ラウンド30秒</li>
+          <li>時間切れは土俵のまん中に近いほうの勝ち</li>
+          <li>横・うしろから押すと強い。くさびは正面から勢いよく当たると相手をすくい上げる</li>
+          <li>パーツはコスト12まで。技(ボタンで使うパーツ)は3つまで</li>
+        </ul>
+      </div>
+    </div>
+    <p class="foot">しくみ(押す力・すくい上げ・つばさの計算)は授業の「ロボット相撲ラボ」と同じです。</p>
+  </div>
+</section>
+
+<!-- ===== ガレージ ===== -->
+<section class="screen" id="sGarage" hidden>
+  <div class="wrap">
+    <div class="row between" style="margin-bottom:12px">
+      <h2>ガレージ</h2>
+      <div class="row">
+        <button class="btn" id="gTest" type="button">テスト走行</button>
+        <button class="btn" id="gWatch" type="button">オートで戦わせる</button>
+        <button class="btn primary" id="gDone" type="button">決定してホームへ</button>
+      </div>
+    </div>
+    <div class="garage">
+      <div class="sticky">
+        <div class="card preview">
+          <canvas id="gCv" width="600" height="600" aria-label="ロボットのプレビュー"></canvas>
+          <div class="stats" id="gStats"></div>
+          <p class="sub" id="gSkill" style="margin:10px 0 0"></p>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="field"><label for="gName">ロボット名</label><input class="txt" id="gName" maxlength="10" autocomplete="off"></div>
+          <div class="field"><span class="lbl">色</span><div class="swatches" id="gColor"></div></div>
+          <div class="field"><span class="lbl">形</span><div class="seg" id="gShape"></div><div class="desc" id="gShapeDesc"></div></div>
+          <div class="field" style="margin-bottom:0"><span class="lbl">型(ギア)</span><div class="seg" id="gDrive"></div><div class="desc" id="gDriveDesc"></div></div>
+        </div>
+        <div class="card sec">
+          <h3>パーツ・技</h3>
+          <div id="gParts"></div>
+        </div>
+        <div class="card sec">
+          <h3>オート操縦の作戦 <span class="chip">「オートで戦わせる」のときに使う</span></h3>
+          <div class="field" style="margin-top:10px"><span class="lbl">相手を見つけたら</span><div class="seg" id="gFind"></div></div>
+          <div class="field"><span class="lbl">土俵ぎわでは</span><div class="seg" id="gEdge"></div></div>
+          <div class="field" style="margin-bottom:0"><span class="lbl">つばさを開くタイミング(つばさをつけたとき)</span><div class="seg" id="gWing"></div>
+            <div class="desc">ほかの技は、オート操縦が自分で考えて使う。</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 相手えらび ===== -->
+<section class="screen" id="sSelect" hidden>
+  <div class="wrap">
+    <div class="row between">
+      <div><h2 id="selTitle">勝ち抜き戦</h2><p class="sub" id="selSub" style="margin:4px 0 0"></p></div>
+      <button class="btn" id="selBack" type="button">もどる</button>
+    </div>
+    <div class="cpus" id="cpuList"></div>
+  </div>
+</section>
+
+<!-- ===== ふたりで ===== -->
+<section class="screen" id="sDuo" hidden>
+  <div class="wrap">
+    <div class="row between" style="margin-bottom:12px">
+      <h2>ふたりで対戦</h2>
+      <div class="row"><button class="btn" id="dBack" type="button">もどる</button><button class="btn primary" id="dStart" type="button">対戦スタート</button></div>
+    </div>
+    <div class="garage">
+      <div class="card">
+        <h3>1P(左のキー)</h3>
+        <div class="row" style="margin:10px 0"><canvas id="d1Cv" width="200" height="200" style="width:84px;height:84px;border-radius:14px;background:#15172A"></canvas>
+          <div><b id="d1Name" style="font-size:18px"></b><div class="sub" id="d1Meta"></div></div></div>
+        <p class="sub">1Pはガレージのロボットで出ます。<button class="btn sm" id="d1Edit" type="button">ガレージで変える</button></p>
+        <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> うごく<br>技:<kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd>(1つめは <kbd>Space</kbd> でも)</p>
+      </div>
+      <div class="card">
+        <h3>2P(右のキー)</h3>
+        <div class="field" style="margin-top:10px"><label for="p2Name">ロボット名</label><input class="txt" id="p2Name" maxlength="10" autocomplete="off"></div>
+        <div class="field"><span class="lbl">色</span><div class="swatches" id="p2Color"></div></div>
+        <div class="field"><span class="lbl">形</span><div class="seg" id="p2Shape"></div></div>
+        <div class="field"><span class="lbl">型(ギア)</span><div class="seg" id="p2Drive"></div></div>
+        <p class="keys"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> うごく<br>技:<kbd>,</kbd><kbd>.</kbd><kbd>/</kbd>(またはテンキー <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>。1つめは <kbd>Enter</kbd> でも)</p>
+        <h3 style="margin-top:6px">2Pのパーツ・技</h3>
+        <div id="p2Parts"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== オンライン対戦 ===== -->
+<section class="screen" id="sOnline" hidden>
+  <div class="wrap">
+    <div class="row between" style="margin-bottom:12px">
+      <h2>オンライン対戦</h2>
+      <button class="btn" id="oBack" type="button">もどる</button>
+    </div>
+    <div class="garage">
+      <div class="card">
+        <h3>出場するロボ</h3>
+        <div class="row" style="margin:10px 0"><canvas id="oCv" width="200" height="200" style="width:84px;height:84px;border-radius:14px;background:#15172A"></canvas>
+          <div><b id="oName" style="font-size:18px"></b><div class="sub" id="oMeta"></div></div></div>
+        <p class="sub" style="margin:0">ガレージのロボで出ます。<button class="btn sm" id="oEdit" type="button">ガレージで変える</button></p>
+        <p class="keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>(<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)うごく<br>技 <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd>(<kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd>・1つめは <kbd>Space</kbd> でも)</p>
+      </div>
+      <div class="card">
+        <h3>だれかと対戦</h3>
+        <div class="row" style="margin-top:8px"><button class="btn primary" id="oQuick" type="button">クイックマッチ</button><span class="sub">待っている人と自動でマッチ</span></div>
+        <h3 style="margin-top:18px">友だちと対戦</h3>
+        <div class="row" style="margin-top:8px"><button class="btn" id="oCreate" type="button">ルームを作る</button><span class="sub">コードを友だちに教える</span></div>
+        <div class="row" style="margin-top:8px"><input class="txt" id="oCode" maxlength="4" placeholder="コード(4文字)" autocomplete="off" style="max-width:150px;text-transform:uppercase;letter-spacing:.15em"><button class="btn" id="oJoin" type="button">参加する</button></div>
+        <div class="status" id="oStatus" aria-live="polite"></div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="oCancel" type="button" hidden>さがすのをやめる</button><span class="ping" id="oPing"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 対戦 ===== -->
+<section class="screen" id="sBattle" hidden>
+  <div class="wrap">
+    <div class="hud">
+      <div class="hside" id="hud0"></div>
+      <div class="hmid"><div class="rd" id="hudRound">ラウンド1</div><div class="tm" id="hudTime">30</div></div>
+      <div class="hside right" id="hud1"></div>
+    </div>
+    <div class="stage">
+      <canvas id="cv" width="800" height="800" aria-label="土俵"></canvas>
+      <div class="banner" id="banner" hidden></div>
+    </div>
+    <div class="meter" aria-hidden="true"><span>押す力</span><div class="mb"><i class="l" id="m0"></i><i class="r" id="m1"></i></div><span>押す力</span></div>
+    <div class="under">
+      <div class="keys" id="keysHint"></div>
+      <div class="row">
+        <div class="seg" id="spdSeg" hidden></div>
+        <button class="btn" id="bReset" type="button" hidden>リセット(R)</button>
+        <button class="btn" id="bPause" type="button">一時停止</button>
+        <button class="btn" id="bQuit" type="button">やめる</button>
+      </div>
+    </div>
+    <div class="pad" id="pad" hidden>
+      <div class="grp"><button type="button" data-k="left" aria-label="左に回る">◀</button><button type="button" data-k="right" aria-label="右に回る">▶</button></div>
+      <div class="grp skp" id="padSk"></div>
+      <div class="grp"><button type="button" data-k="down" aria-label="うしろへ">▼</button><button type="button" data-k="up" aria-label="前へ">▲</button></div>
+    </div>
+  </div>
+</section>
+
+<div class="modal" id="modal" hidden><div class="box" id="modalBox" role="dialog" aria-modal="true"></div></div>
+
+<!-- しくみ(物理・パーツ・CPU)はブラウザとサーバーで共通 -->
+<script src="core.js"></script>
+
+<!-- ===================== 画面 ===================== -->
+<script>
+(function () {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('rmb.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('rmb.' + k, JSON.stringify(v)); } catch (e) { /* 保存できない環境 */ } },
+};
+const COLORS = ['#FF7A45', '#3DB8FF', '#FFC93C', '#5BD08A', '#FF8FB8', '#B9A6FF', '#FF5A5A', '#E8EDF8'];
+const DEF_ROBOT = { name: 'マイロボ', color: '#FF7A45', shape: 'square', drive: 'balance', find: 'rush', edge: 'safe', wing: 'pushed', parts: { cannon: 1, boost: 1 } };
+const DEF_P2 = { name: 'ライバル', color: '#3DB8FF', shape: 'square', drive: 'balance', parts: { warp: 1, power: 1 } };
+const fixSpec = (o, d) => {
+  const r = Object.assign({}, d, o || {});
+  if (!SHAPES[r.shape]) r.shape = d.shape; if (!DRIVES[r.drive]) r.drive = d.drive;
+  if (d.find && !TACTICS.find[r.find]) r.find = d.find; if (d.edge && !TACTICS.edge[r.edge]) r.edge = d.edge; if (d.wing && !TACTICS.wing[r.wing]) r.wing = d.wing;
+  r.parts = sanitizeParts(o && o.parts ? o.parts : d.parts);
+  r.name = String(r.name || d.name).slice(0, 10); return r;
+};
+let me = fixSpec(store.get('robot'), DEF_ROBOT);
+let p2 = fixSpec(store.get('p2'), DEF_P2);
+let cleared = store.get('clear', -1); // 勝った一番強いCPUの番号
+const MY_SKILL = 0.85; // オートで戦わせるときの自分のロボの腕前
+
+/* 技のキー(スロット1・2・3) */
+const KEYMAP = {
+  solo: [['KeyJ', 'KeyZ', 'Space'], ['KeyK', 'KeyX'], ['KeyL', 'KeyC']],
+  p1: [['KeyQ', 'Space'], ['KeyE'], ['KeyR']],
+  p2: [['Comma', 'Numpad1', 'Enter', 'NumpadEnter'], ['Period', 'Numpad2'], ['Slash', 'Numpad3']],
+};
+const KEYLABEL = { solo: ['J', 'K', 'L'], p1: ['Q', 'E', 'R'], p2: [',', '.', '/'] };
+
+/* ---------- 効果音 ---------- */
+const FX_CALM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+const SFX = {
+  on: store.get('sound', true), ac: null, nb: null,
+  ctx() {
+    try {
+      if (!this.ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; this.ac = new C(); }
+      if (this.ac.state === 'suspended') this.ac.resume();
+      return this.ac;
+    } catch (e) { return null; }
+  },
+  play(kind, s) {
+    if (!this.on) return;
+    const ac = this.ctx(); if (!ac) return;
+    const t = ac.currentTime, out = ac.createGain(); out.gain.value = 0.45; out.connect(ac.destination);
+    const tone = (type, f0, f1, dur, vol, dl) => {
+      dl = dl || 0; const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t + dl); o.frequency.exponentialRampToValueAtTime(f1, t + dl + dur);
+      g.gain.setValueAtTime(vol, t + dl); g.gain.exponentialRampToValueAtTime(0.001, t + dl + dur);
+      o.connect(g); g.connect(out); o.start(t + dl); o.stop(t + dl + dur + 0.02);
+    };
+    const noise = (dur, vol, freq, dl) => {
+      dl = dl || 0;
+      if (!this.nb) { const n = Math.floor(ac.sampleRate * 0.6), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this.nb = b; }
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = this.nb; f.type = 'lowpass'; f.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t + dl); g.gain.exponentialRampToValueAtTime(0.001, t + dl + dur);
+      src.connect(f); f.connect(g); g.connect(out); src.start(t + dl); src.stop(t + dl + dur + 0.02);
+    };
+    const v = Math.min(1, 0.25 + (s || 0) * 0.6);
+    if (kind === 'hit') { tone('sine', 150, 45, 0.2, v); noise(0.09, v * 0.7, 1600); }
+    else if (kind === 'side') tone('triangle', 560, 320, 0.12, 0.22);
+    else if (kind === 'lift') { tone('square', 220, 900, 0.24, 0.14); noise(0.16, 0.25, 3200); }
+    else if (kind === 'out') { noise(0.5, 0.6, 650); tone('sawtooth', 320, 55, 0.55, 0.2); }
+    else if (kind === 'reset') { tone('sine', 880, 880, 0.08, 0.18); tone('sine', 660, 660, 0.14, 0.18, 0.11); }
+    else if (kind === 'wing') tone('triangle', 600, 1300, 0.22, 0.16);
+    else if (kind === 'fire') { noise(0.12, 0.5, 2400); tone('square', 900, 260, 0.12, 0.12); }
+    else if (kind === 'boom') { noise(0.3, 0.7, 900); tone('sine', 120, 40, 0.3, 0.5); }
+    else if (kind === 'warp') { tone('sine', 1400, 300, 0.16, 0.18); tone('sine', 300, 1400, 0.16, 0.18, 0.12); }
+    else if (kind === 'stealth') tone('triangle', 900, 180, 0.35, 0.16);
+    else if (kind === 'boost') { tone('sawtooth', 180, 700, 0.3, 0.12); noise(0.3, 0.25, 1200); }
+    else if (kind === 'barrier') { tone('sine', 420, 840, 0.25, 0.18); tone('sine', 630, 1260, 0.25, 0.1, 0.05); }
+    else if (kind === 'block') tone('triangle', 1200, 1000, 0.12, 0.2);
+    else if (kind === 'oil') noise(0.3, 0.45, 380);
+    else if (kind === 'count') tone('sine', 660, 660, 0.12, 0.2);
+    else if (kind === 'go') { tone('square', 523, 523, 0.1, 0.14); tone('square', 784, 784, 0.25, 0.14, 0.1); }
+    else if (kind === 'win') { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.18, 0.2, i * 0.11)); }
+    else if (kind === 'lose') { [392, 330, 262].forEach((f, i) => tone('triangle', f, f * 0.98, 0.22, 0.18, i * 0.16)); }
+    else if (kind === 'click') tone('sine', 880, 880, 0.05, 0.12);
+  },
+};
+function soundLabel() { $('soundBtn').textContent = '効果音:' + (SFX.on ? 'オン' : 'オフ'); }
+$('soundBtn').addEventListener('click', () => { SFX.on = !SFX.on; store.set('sound', SFX.on); soundLabel(); if (SFX.on) SFX.play('count'); });
+soundLabel();
+
+/* ---------- 演出(火花・文字・ゆれ) ---------- */
+class FX {
+  constructor() { this.items = []; this.shakeAmp = 0; this.shakeT = -1e9; this.sideT = -1e9; }
+  reset() { this.items = []; this.shakeAmp = 0; }
+  add(it) { it.t0 = performance.now(); this.items.push(it); if (this.items.length > 320) this.items.splice(0, this.items.length - 320); }
+  sparks(x, y, n, speed, colors, life, kind) {
+    if (FX_CALM) n = Math.ceil(n / 3);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = speed * (0.35 + Math.random() * 0.65);
+      this.add({ k: kind || 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: life * (0.6 + Math.random() * 0.5), c: colors[i % colors.length], r: 0.5 + Math.random() * 0.9 });
+    }
+  }
+  ring(x, y, r0, r1, c, life, w) { this.add({ k: 'ring', x, y, r0, r1, c, life, w: w || 1.2 }); }
+  text(x, y, str, c, size, life) {
+    x = clamp(x, -42, 42); y = clamp(y, -50, 50);
+    const now = performance.now();
+    const busy = (yy) => this.items.some((it) => it.k === 'text' && now - it.t0 < it.life && Math.abs(it.x - x) < 30 && Math.abs(it.y - yy) < (it.size + size) * 0.6);
+    let yy = y;
+    for (let i = 1; i <= 6 && busy(yy); i++) yy = y + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * size * 1.25;
+    this.add({ k: 'text', x, y: clamp(yy, -52, 52), str, c, size, life: life || 950 });
+  }
+  shake(amp) { if (FX_CALM) return; this.shakeAmp = Math.max(amp, this.shakeAmp * this.decay(performance.now())); this.shakeT = performance.now(); }
+  decay(now) { const a = now - this.shakeT; return a >= 320 ? 0 : 1 - a / 320; }
+  offset(now) { const d = this.decay(now) * this.shakeAmp; return d > 0.02 ? [(Math.random() * 2 - 1) * d, (Math.random() * 2 - 1) * d] : [0, 0]; }
+  feed(ar) { // 1ステップごとに、物理から出たできごとを演出にする
+    const bots = ar.bots, now = performance.now();
+    for (const e of ar.events) {
+      const B = e.i != null ? bots[e.i] : null;
+      if (e.k === 'bump') {
+        if (e.s >= 0.15) {
+          this.sparks(e.x, e.y, Math.round(8 + 18 * e.s), 22 + 30 * e.s, ['#FFE58A', '#FFFFFF', '#FFC93C', '#FF9466'], 420);
+          this.ring(e.x, e.y, 3, 8 + 12 * e.s, 'rgba(255,255,255,', 380, 1.4);
+          if (e.s >= 0.9) this.add({ k: 'flash', x: e.x, y: e.y, r: 10 + 8 * e.s, life: 150 });
+          this.shake(Math.min(2.2, 0.5 + e.s));
+          const big = e.s >= 1.1, mid = e.s >= 0.6;
+          this.text(e.x, e.y - 13, big ? 'ドーン!' : mid ? 'ガツン!' : 'ゴツン', big ? '#FF7A45' : mid ? '#FFC93C' : '#FFFFFF', big ? 9 : mid ? 7.5 : 6);
+          SFX.play('hit', e.s);
+        } else this.sparks(e.x, e.y, 5, 10, ['#FFFFFF', '#C9D3F0'], 300);
+      } else if (e.k === 'side') {
+        if (now - this.sideT > 1500) { const V = bots[1 - e.by]; this.text(V.x, V.y - 9, e.loc === 'side' ? '横から!' : 'うしろから!', '#FF9466', 6.5, 850); SFX.play('side'); }
+        this.sideT = now;
+      } else if (e.k === 'lift') {
+        const V = bots[1 - e.by];
+        this.ring(V.x, V.y, 4, 16, 'rgba(255,201,60,', 500, 2);
+        this.sparks(V.x, V.y, 16, 34, ['#FFC93C', '#FFFFFF'], 500);
+        this.text(V.x, V.y - 10, 'すくい上げ!', '#FFC93C', 7.5, 1100);
+        this.shake(1.6); SFX.play('lift');
+      } else if (e.k === 'wing') {
+        this.ring(B.x, B.y, 6, 14, 'rgba(185,166,255,', 450, 1.6); this.text(B.x, B.y - 10, 'つばさ!', '#C3B3FF', 6, 800); SFX.play('wing');
+      } else if (e.k === 'out') {
+        this.sparks(B.x, B.y, 26, 30, ['#B9A78F', '#E8DCC8', '#FFFFFF', '#8A7B66'], 800, 'dust');
+        this.ring(B.x, B.y, 4, 20, 'rgba(255,255,255,', 600, 2);
+        this.shake(2.4); SFX.play('out');
+      } else if (e.k === 'reset') { this.text(0, -10, '仕切り直し', '#FFFFFF', 7, 1200); SFX.play('reset'); }
+      else if (e.k === 'fire') { this.add({ k: 'flash', x: e.x, y: e.y, r: 6, life: 120 }); this.sparks(e.x, e.y, 6, 20, ['#FFFFFF', B.color], 220); SFX.play('fire'); }
+      else if (e.k === 'shotHit') {
+        this.sparks(e.x, e.y, 22, 40, ['#FFE58A', '#FF7A45', '#FFFFFF'], 500); this.ring(e.x, e.y, 2, 14, 'rgba(255,170,90,', 420, 1.8);
+        this.add({ k: 'flash', x: e.x, y: e.y, r: 14, life: 160 }); this.text(e.x, e.y - 10, 'ドカン!', '#FF9466', 8, 900); this.shake(2); SFX.play('boom');
+      } else if (e.k === 'block') { this.ring(e.x, e.y, 2, 10, 'rgba(120,220,255,', 350, 1.4); this.text(e.x, e.y - 8, 'ガード!', '#8FE3FF', 6.5, 800); SFX.play('block'); }
+      else if (e.k === 'warp') {
+        this.ring(e.from.x, e.from.y, 9, 2, 'rgba(185,166,255,', 380, 1.6); this.ring(e.to.x, e.to.y, 2, 14, 'rgba(185,166,255,', 450, 1.8);
+        this.sparks(e.to.x, e.to.y, 14, 22, ['#D9CCFF', '#FFFFFF', '#B9A6FF'], 450); this.text(e.to.x, e.to.y - 10, 'ワープ!', '#D9CCFF', 7, 900); SFX.play('warp');
+      } else if (e.k === 'stealth') { this.ring(B.x, B.y, 4, 14, 'rgba(201,211,240,', 400, 1.2); this.text(B.x, B.y - 10, 'ステルス', '#C9D3F0', 6, 800); SFX.play('stealth'); }
+      else if (e.k === 'boost') { this.text(B.x, B.y - 10, 'ブースト!', '#FFB27A', 6.5, 700); SFX.play('boost'); }
+      else if (e.k === 'barrier') { this.ring(B.x, B.y, 6, 13, 'rgba(120,220,255,', 400, 1.8); this.text(B.x, B.y - 12, 'バリア!', '#8FE3FF', 6.5, 800); SFX.play('barrier'); }
+      else if (e.k === 'oil') { this.text(B.x, B.y - 10, 'オイル!', '#B9A78F', 6, 700); SFX.play('oil'); }
+    }
+    if (ar.touching && bots.length === 2) { // 押し合っている間:火花がちる
+      const [A, Bb] = bots, s = clamp(A.pushF + Bb.pushF, 0, 2.2);
+      if (s > 0.35 && Math.random() < (0.35 + s * 0.3) / 6) this.sparks((A.x + Bb.x) / 2, (A.y + Bb.y) / 2, 1 + Math.round(s * 1.5), 12 + 14 * s, ['#FFE58A', '#FFC93C', '#FFFFFF'], 260);
+    }
+    for (const b of bots) { // ブースト中:うしろから炎
+      if (b.out || b.boostT <= 0 || b.stealthT > 0 || Math.random() > 0.6) continue;
+      const c = Math.cos(b.th), s = Math.sin(b.th), bx = b.x - c * 7, by = b.y - s * 7;
+      this.add({ k: 'spark', x: bx, y: by, vx: -c * 30 + (Math.random() - 0.5) * 12, vy: -s * 30 + (Math.random() - 0.5) * 12, life: 260, c: Math.random() < 0.5 ? '#FFB27A' : '#FFE58A', r: 1.2 });
+    }
+  }
+  draw(ctx, now) {
+    if (!this.items.length) return;
+    this.items = this.items.filter((it) => now - it.t0 < it.life);
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineCap = 'round';
+    for (const it of this.items) {
+      const a = (now - it.t0) / 1000, p = (now - it.t0) / it.life;
+      if (it.k === 'spark' || it.k === 'dust') {
+        const k = it.k === 'dust' ? 3 : 5, m = (1 - Math.exp(-k * a)) / k;
+        const x = it.x + it.vx * m, y = it.y + it.vy * m;
+        ctx.globalAlpha = Math.max(0, 1 - p);
+        if (it.k === 'dust') { ctx.beginPath(); ctx.arc(x, y, it.r * (1 + p * 2.2), 0, 7); ctx.fillStyle = it.c; ctx.fill(); }
+        else {
+          const sp = Math.exp(-k * a) * 0.035;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - it.vx * sp, y - it.vy * sp);
+          ctx.strokeStyle = it.c; ctx.lineWidth = it.r * 0.8; ctx.stroke();
+        }
+      } else if (it.k === 'ring') {
+        const e = 1 - Math.pow(1 - p, 3);
+        ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(it.x, it.y, Math.max(0.1, it.r0 + (it.r1 - it.r0) * e), 0, 7);
+        ctx.strokeStyle = it.c + (0.85 * (1 - p)).toFixed(3) + ')'; ctx.lineWidth = it.w * (1 - p * 0.6); ctx.stroke();
+      } else if (it.k === 'flash') {
+        const g = ctx.createRadialGradient(it.x, it.y, 0, it.x, it.y, it.r);
+        g.addColorStop(0, 'rgba(255,255,255,' + (0.9 * (1 - p)).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fill();
+      } else if (it.k === 'text') {
+        const ms = now - it.t0, sc = ms < 130 ? 1.7 - 0.7 * (ms / 130) : 1;
+        ctx.globalAlpha = ms > it.life - 320 ? Math.max(0, (it.life - ms) / 320) : 1;
+        ctx.font = "800 " + (it.size * sc).toFixed(2) + "px 'M PLUS Rounded 1c', sans-serif";
+        const y = it.y - 5 * p;
+        ctx.lineJoin = 'round'; ctx.lineWidth = it.size * 0.28; ctx.strokeStyle = 'rgba(21,23,42,.92)'; ctx.strokeText(it.str, it.x, y);
+        ctx.fillStyle = it.c; ctx.fillText(it.str, it.x, y);
+      }
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- 描画 ---------- */
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+function bodyPath(ctx, shape, h) {
+  if (shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, h, 0, Math.PI * 2); return; }
+  if (shape === 'wedge') { ctx.beginPath(); ctx.moveTo(-h, -h); ctx.lineTo(h * 0.15, -h); ctx.lineTo(h, -h * 0.25); ctx.lineTo(h, h * 0.25); ctx.lineTo(h * 0.15, h); ctx.lineTo(-h, h); ctx.closePath(); return; }
+  roundRect(ctx, -h, -h, 2 * h, 2 * h, 1.8);
+}
+const SENSOR_POS = { square: (h) => [h - 1, h - 1.5], wedge: (h) => [h * 0.45, h * 0.62], circle: (h) => [h * 0.62, h * 0.55] };
+/* b: 物理のロボ、または見た目だけのデータ。alpha は透明化のとき */
+function drawBot(ctx, b, alpha) {
+  const h = SIM.HALF, shp = b.shape, lifted = b.liftT > 0 && !b.out, P = b.hasParts || {};
+  const A = (b.out ? 0.45 : 1) * (alpha == null ? 1 : alpha);
+  if (lifted && A > 0.5) { ctx.save(); ctx.translate(b.x + 1.6, b.y + 1.6); ctx.rotate(b.th); bodyPath(ctx, shp, h); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill(); ctx.restore(); }
+  ctx.save(); ctx.translate(b.x - (lifted ? 0.8 : 0), b.y - (lifted ? 0.8 : 0)); ctx.rotate(b.th); ctx.globalAlpha = A;
+  if (lifted) ctx.scale(1.08, 1.08);
+  const wingOpen = b.wings ? 1 : b.deployT > 0 ? 1 - b.deployT / SIM.DEPLOY_T : 0;
+  if (wingOpen > 0) {
+    const ww = 4.2 * wingOpen;
+    ctx.fillStyle = '#C9D3F0'; ctx.strokeStyle = '#1B2240'; ctx.lineWidth = 0.4;
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-h * 0.8, sd * h); ctx.lineTo(h * 0.6, sd * h); ctx.lineTo(h * 0.2, sd * (h + ww)); ctx.lineTo(-h * 0.8, sd * (h + ww)); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  }
+  if (P.boost) { ctx.fillStyle = '#5A6488'; ctx.fillRect(-h - 1.4, -3.4, 1.6, 2); ctx.fillRect(-h - 1.4, 1.4, 1.6, 2); } // ブーストのノズル
+  bodyPath(ctx, shp, h); ctx.fillStyle = b.color; ctx.fill();
+  const armor = P.armor | 0;
+  ctx.lineWidth = lifted ? 1.1 : armor ? 0.6 + armor * 0.55 : 0.6; ctx.strokeStyle = lifted ? '#FFC93C' : armor ? '#8A93B5' : '#FFFFFF'; ctx.stroke();
+  if (shp === 'wedge') { ctx.beginPath(); ctx.moveTo(h * 0.15, -h); ctx.lineTo(h, -h * 0.25); ctx.lineTo(h, h * 0.25); ctx.lineTo(h * 0.15, h); ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fill(); }
+  else if (shp === 'circle') { ctx.beginPath(); ctx.arc(0, 0, h - 0.7, -0.9, 0.9); ctx.lineWidth = 1.4; ctx.strokeStyle = '#FFFFFF'; ctx.stroke(); }
+  else { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(h - 1.8, -h, 1.8, 2 * h); }
+  if (P.blade && shp !== 'wedge') { ctx.fillStyle = '#E8EDF8'; ctx.beginPath(); ctx.moveTo(h - 0.4, -h + 0.8); ctx.lineTo(h + 1.6, -h * 0.4); ctx.lineTo(h + 1.6, h * 0.4); ctx.lineTo(h - 0.4, h - 0.8); ctx.closePath(); ctx.fill(); }
+  // 型のしるし(スピード=細い線2本 / パワー=太い帯)
+  ctx.fillStyle = 'rgba(27,34,64,.35)';
+  if (b.drive === 'speed') { ctx.fillRect(-h + 1.2, -2.6, 4.2, 0.8); ctx.fillRect(-h + 1.2, 1.8, 4.2, 0.8); }
+  else if (b.drive === 'power') { ctx.fillRect(-h + 1, -h + 0.6, 2.2, 2 * h - 1.2); }
+  if (P.cannon) { ctx.fillStyle = '#1B2240'; roundRect(ctx, 0, -1.1, h + 1.8, 2.2, 0.8); ctx.fill(); ctx.fillStyle = '#5A6488'; ctx.beginPath(); ctx.arc(0, 0, 2.1, 0, 7); ctx.fill(); }
+  else { ctx.fillStyle = 'rgba(27,34,64,.55)'; ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(-2.4, -3); ctx.lineTo(-2.4, 3); ctx.closePath(); ctx.fill(); }
+  if (P.oil) { ctx.fillStyle = '#3A3550'; ctx.beginPath(); ctx.arc(-h + 2.2, 0, 1.4, 0, 7); ctx.fill(); }
+  const [sx, sy] = SENSOR_POS[shp](h);
+  [[-1, b.cl], [1, b.cr]].forEach(([side, val]) => {
+    ctx.beginPath(); ctx.arc(sx, side * sy, val === 'white' ? 1.5 : 0.9, 0, 7);
+    ctx.fillStyle = val === 'white' ? '#FFC93C' : '#1B2240'; ctx.fill(); ctx.lineWidth = 0.35; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  });
+  ctx.restore();
+  if (b.barrierT > 0 && !b.out) { // バリア
+    const t = performance.now() / 1000;
+    ctx.save(); ctx.globalAlpha = (alpha == null ? 1 : Math.max(alpha, 0.2));
+    ctx.beginPath(); ctx.arc(b.x, b.y, 9.6 + Math.sin(t * 12) * 0.4, 0, 7);
+    ctx.fillStyle = 'rgba(120,220,255,.16)'; ctx.fill(); ctx.lineWidth = 0.9; ctx.strokeStyle = 'rgba(143,227,255,.9)'; ctx.stroke(); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+function fitCanvas(cv) {
+  const w = cv.getBoundingClientRect().width || 400;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const size = Math.max(200, Math.round(w * dpr));
+  if (cv.width !== size) { cv.width = size; cv.height = size; }
+}
+function drawRing(ctx, W, shx, shy) {
+  const s = W / 124;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  ctx.fillStyle = '#E8F0FF'; ctx.fillRect(0, 0, W, W);
+  ctx.setTransform(s, 0, 0, s, W / 2 + (shx || 0) * s, W / 2 + (shy || 0) * s);
+  ctx.beginPath(); ctx.arc(0, 0, SIM.R, 0, Math.PI * 2); ctx.fillStyle = '#15172A'; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, SIM.R - SIM.EDGE / 2, 0, Math.PI * 2); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = SIM.EDGE; ctx.stroke();
+  ctx.strokeStyle = 'rgba(201,211,240,.35)'; ctx.lineWidth = 0.6;
+  for (const x of [-25, 25]) { ctx.beginPath(); ctx.moveTo(x, -7); ctx.lineTo(x, 7); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(201,211,240,.55)'; ctx.beginPath(); ctx.arc(0, 0, 0.9, 0, 7); ctx.fill();
+}
+/* 透明化中のロボの見え方:自分(ひとりで遊んでいる人)にはうっすら、相手からはほぼ見えない */
+function stealthAlpha(b, i, viewer) {
+  if (b.stealthT <= 0) return 1;
+  const fade = Math.min(1, b.stealthT / 12, (SKILL_RULE.stealth.dur - b.stealthT) / 12); // 消える・出るときはなめらかに
+  const low = viewer === i ? 0.28 : 0.05;
+  return 1 - (1 - low) * fade;
+}
+function drawArena(cv, ar, fx, tags, viewer) {
+  fitCanvas(cv);
+  const ctx = cv.getContext('2d'), W = cv.width, now = performance.now();
+  const [shx, shy] = fx ? fx.offset(now) : [0, 0];
+  drawRing(ctx, W, shx, shy);
+  for (const o of ar.oils) { // 油
+    const a = Math.min(1, o.life / sec(1));
+    ctx.save(); ctx.globalAlpha = 0.85 * a;
+    const g = ctx.createRadialGradient(o.x - 2, o.y - 2, 1, o.x, o.y, o.r);
+    g.addColorStop(0, '#5B4E7A'); g.addColorStop(0.6, '#2A2440'); g.addColorStop(1, 'rgba(42,36,64,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r, o.r * 0.82, 0.4, 0, 7); ctx.fill();
+    ctx.globalAlpha = 0.5 * a; ctx.strokeStyle = 'rgba(160,220,255,.5)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.arc(o.x - 1.5, o.y - 1.5, o.r * 0.45, 3.6, 5.2); ctx.stroke();
+    ctx.restore();
+  }
+  ar.bots.forEach((b, i) => drawBot(ctx, b, stealthAlpha(b, i, viewer)));
+  for (const s of ar.shots) { // 弾
+    const v = Math.hypot(s.vx, s.vy), ux = s.vx / v, uy = s.vy / v;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,229,138,.45)'; ctx.lineWidth = SIM.SHOT_R * 1.4; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - ux * 7, s.y - uy * 7); ctx.stroke();
+    ctx.fillStyle = s.color || '#FFFFFF'; ctx.beginPath(); ctx.arc(s.x, s.y, SIM.SHOT_R, 0, 7); ctx.fill();
+    ctx.lineWidth = 0.6; ctx.strokeStyle = '#FFFFFF'; ctx.stroke(); ctx.restore();
+  }
+  if (ar.touching && ar.bots.length === 2 && ar.bots.every((b) => b.stealthT === 0)) {
+    const [a, b] = ar.bots, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? 1.2 : 2.6, an = i * Math.PI / 5; ctx.lineTo(mx + Math.cos(an) * r, my + Math.sin(an) * r); }
+    ctx.closePath(); ctx.fillStyle = '#FFC93C'; ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.font = "800 3.4px 'M PLUS Rounded 1c', sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ar.bots.forEach((b, i) => {
+    const al = stealthAlpha(b, i, viewer); if (al < 0.2) return;
+    const label = (tags && tags[i] ? tags[i] + ' ' : '') + b.name;
+    const y = i === 1 ? b.y + SIM.HALF + 4.8 : b.y - SIM.HALF - 2.8; // 2台目の名前は下に(重ならないように)
+    ctx.globalAlpha = al; ctx.lineWidth = 0.9; ctx.strokeStyle = 'rgba(21,23,42,.9)'; ctx.strokeText(label, b.x, y);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillText(label, b.x, y);
+  });
+  ctx.globalAlpha = 1;
+  if (fx) fx.draw(ctx, now);
+}
+/* ロボット1台を大きく描く(ガレージ・カード用) */
+function drawPortrait(cv, spec, th, ring, extra) {
+  const ctx = cv.getContext('2d'), W = cv.width;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#15172A'; ctx.fillRect(0, 0, W, W);
+  const zoom = ring ? W / 70 : W / 24;
+  ctx.setTransform(zoom, 0, 0, zoom, W / 2, W / 2);
+  if (ring) {
+    ctx.beginPath(); ctx.arc(0, 0, 30, 0, 7); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = 'rgba(201,211,240,.25)'; ctx.lineWidth = 0.4;
+    for (let r = 8; r < 28; r += 8) { ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.stroke(); }
+  }
+  drawBot(ctx, Object.assign({ x: 0, y: 0, th, shape: spec.shape, drive: spec.drive, color: spec.color, wings: false, deployT: 0, liftT: 0, out: false, cl: 'black', cr: 'black', barrierT: 0, hasParts: spec.parts || {} }, extra || {}));
+}
+
+/* ---------- 画面の切りかえ ---------- */
+let screen = 'sHome';
+function show(id) {
+  if (id !== 'sBattle' && battle && battle.mode === 'online') netSend({ t: 'leave' }); // オンラインの試合から出る
+  document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== id; });
+  screen = id; window.scrollTo(0, 0);
+  if (id !== 'sBattle') battle = null;
+  if (id === 'sHome') renderHome();
+}
+$('goHome').addEventListener('click', () => { closeModal(); show('sHome'); });
+
+/* ---------- ダイアログ ---------- */
+function openModal(html, mount) { $('modalBox').innerHTML = html; $('modal').hidden = false; if (mount) mount($('modalBox')); const f = $('modalBox').querySelector('button'); if (f) f.focus(); }
+function closeModal() { $('modal').hidden = true; $('modalBox').innerHTML = ''; }
+
+/* ---------- 共通部品:セグメント・色 ---------- */
+function makeSeg(el, items, get, set) { // items: [[値, 表示]]
+  el.innerHTML = items.map(([v, t]) => '<button type="button" data-v="' + v + '">' + esc(t) + '</button>').join('');
+  const paint = () => el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === get())));
+  el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.v); paint(); });
+  paint(); return paint;
+}
+function makeSwatches(el, get, set) {
+  el.innerHTML = COLORS.map((c) => '<button type="button" class="sw" style="background:' + c + '" data-v="' + c + '" aria-label="色 ' + c + '"></button>').join('');
+  const paint = () => el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === get())));
+  el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.v); paint(); });
+  paint(); return paint;
+}
+const objItems = (o) => Object.keys(o).map((k) => [k, typeof o[k] === 'string' ? o[k] : o[k].name]);
+const partIcons = (parts) => PARTS.filter((p) => parts && parts[p.id] > 0).map((p) => '<span title="' + esc(p.name) + (p.lv.length > 1 ? ' Lv' + parts[p.id] : '') + '">' + p.icon + '</span>').join('');
+
+/* ---------- パーツえらび(ガレージと2Pで共通) ---------- */
+const COST_COLORS = ['#FF7A45', '#FFC93C', '#5BD08A', '#3DB8FF', '#B9A6FF', '#FF8FB8', '#8A93B5'];
+function partsEditor(el, getSpec, onChange, keyset) {
+  function render() {
+    const spec = getSpec(), P = spec.parts, cost = partsCost(P), acts = activeList(P), left = BUDGET - cost;
+    let segs = '', ci = 0;
+    for (const pt of PARTS) { const l = P[pt.id] | 0; if (!l) continue; const c = pt.lv[l - 1]; segs += '<i style="width:' + (c / BUDGET * 100) + '%;background:' + COST_COLORS[ci++ % COST_COLORS.length] + '" title="' + esc(pt.name) + ' ' + c + '"></i>'; }
+    const labels = KEYLABEL[keyset] || KEYLABEL.solo;
+    let html = '<div class="costbox"><div class="big">' + cost + ' <small>/ ' + BUDGET + '</small></div><div><div class="costbar">' + segs + '</div>' +
+      '<div class="slots">のこりコスト ' + left + ' ・ 技 ' + acts.length + ' / ' + MAX_ACT + '</div></div>' +
+      '<div class="row" style="gap:6px"><button type="button" class="btn sm" data-x="rand">おまかせ</button><button type="button" class="btn sm" data-x="clear">ぜんぶはずす</button></div></div>';
+    html += '<div class="slotkeys">' + (acts.length ? acts.map((id, k) => '<span class="chip act"><kbd>' + labels[k] + '</kbd> ' + PART_BY[id].icon + ' ' + esc(PART_BY[id].name) + '</span>').join('') : '<span class="sub">技をつけると、ここにキーが出る</span>') + '</div>';
+    html += '<div class="parts" style="margin-top:12px">';
+    for (const pt of PARTS) {
+      const l = P[pt.id] | 0, isAct = pt.kind === 'act', wedgeBlade = pt.id === 'blade' && spec.shape === 'wedge';
+      html += '<div class="part' + (l ? ' on' : '') + (isAct ? ' act' : '') + '"><div class="pi">' + pt.icon + '</div>' +
+        '<div class="pt">' + esc(pt.name) + (isAct ? ' <span class="chip act">技</span>' : ' <span class="chip">いつも</span>') + '</div>' +
+        '<div class="pd">' + esc(pt.desc) + (wedgeBlade ? '(くさびは最初からできる)' : '') + '</div><div class="pc">';
+      if (pt.lv.length > 1) {
+        html += '<div class="seg">' + ['<button type="button" data-p="' + pt.id + '" data-l="0" aria-pressed="' + (l === 0) + '">なし</button>'].concat(pt.lv.map((c, k) => {
+          const extra = c - (l ? pt.lv[l - 1] : 0), dis = l !== k + 1 && extra > left;
+          return '<button type="button" data-p="' + pt.id + '" data-l="' + (k + 1) + '" aria-pressed="' + (l === k + 1) + '"' + (dis ? ' disabled' : '') + '>Lv' + (k + 1) + '(' + c + ')</button>';
+        })).join('') + '</div>';
+      } else {
+        const c = pt.lv[0], dis = !l && (c > left || (isAct && acts.length >= MAX_ACT) || wedgeBlade);
+        html += '<button type="button" class="btn sm' + (l ? '' : ' primary') + '" data-p="' + pt.id + '" data-l="' + (l ? 0 : 1) + '"' + (dis ? ' disabled' : '') + '>' + (l ? 'はずす' : 'つける(コスト' + c + ')') + '</button>' +
+          (dis && !l && isAct && acts.length >= MAX_ACT ? ' <span class="sub" style="font-size:12px">技は3つまで</span>' : '');
+      }
+      html += '</div></div>';
+    }
+    el.innerHTML = html + '</div>';
+  }
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    const spec = getSpec();
+    if (b.dataset.x === 'clear') spec.parts = {};
+    else if (b.dataset.x === 'rand') spec.parts = randomParts(spec.shape);
+    else if (b.dataset.p) { const P = Object.assign({}, spec.parts); const l = +b.dataset.l; if (l) P[b.dataset.p] = l; else delete P[b.dataset.p]; spec.parts = sanitizeParts(P); }
+    else return;
+    SFX.play('click'); onChange(); render();
+  });
+  render(); return render;
+}
+function randomParts(shape) {
+  const P = {}; let cost = 0, acts = 0;
+  const pool = PARTS.filter((p) => !(p.id === 'blade' && shape === 'wedge'));
+  for (let tries = 0; tries < 40 && cost < BUDGET; tries++) {
+    const pt = pool[Math.floor(Math.random() * pool.length)];
+    if (P[pt.id]) continue;
+    const l = 1 + Math.floor(Math.random() * pt.lv.length), c = pt.lv[l - 1];
+    if (cost + c > BUDGET || (pt.kind === 'act' && acts >= MAX_ACT)) continue;
+    P[pt.id] = l; cost += c; if (pt.kind === 'act') acts++;
+  }
+  return P;
+}
+
+/* ===== ホーム ===== */
+function renderHome() {
+  const n = cleared + 1;
+  $('homeInfo').innerHTML = '<span class="chip hot">' + esc(me.name) + '(' + SHAPES[me.shape].name + '・' + DRIVES[me.drive].name + ')</span> ' +
+    '<span class="chip">コスト ' + partsCost(me.parts) + ' / ' + BUDGET + ' <span style="font-size:14px">' + partIcons(me.parts) + '</span></span> ' +
+    '<span class="chip' + (n >= CPUS.length ? ' ok' : '') + '">勝ち抜き ' + n + ' / ' + CPUS.length + (n >= CPUS.length ? ' ぜんぶクリア!' : '') + '</span>';
+}
+$('mSolo').addEventListener('click', () => openSelect('cpu'));
+$('mDuo').addEventListener('click', openDuo);
+$('mGarage').addEventListener('click', openGarage);
+
+/* ===== ガレージ ===== */
+let gPaints = [], gPartsRender = null;
+function saveMe() { me = fixSpec(me, DEF_ROBOT); store.set('robot', me); renderStats(); }
+function statRows(spec) {
+  const sh = SHAPES[spec.shape], dr = DRIVES[spec.drive], m = modsOf(spec);
+  const sp = dr.speed * m.spd, pw = dr.power * sh.atk * m.pow, tn = dr.speed * m.spd * sh.turn * m.turn;
+  return [
+    ['速さ', sp, 1.56, sp.toFixed(2) + '倍', false],
+    ['押す力', pw, 2.03, pw.toFixed(2) + '倍', false],
+    ['回りやすさ', tn, 2.3, tn.toFixed(2) + '倍', false],
+    ['横の守り', 1 / (sh.def.side * m.def), 1.55, '×' + (sh.def.side * m.def).toFixed(2), true],
+    ['うしろの守り', 1 / (sh.def.back * m.def), 1.55, '×' + (sh.def.back * m.def).toFixed(2), true],
+  ];
+}
+function renderStats() {
+  $('gStats').innerHTML = statRows(me).map(([l, v, mx, t]) => '<div class="stat"><span>' + l + '</span><div class="bar"><i style="width:' + Math.round(clamp(v / mx, 0.05, 1) * 100) + '%"></i></div><em>' + t + '</em></div>').join('');
+  $('gShapeDesc').textContent = SHAPES[me.shape].desc;
+  $('gDriveDesc').textContent = DRIVES[me.drive].desc;
+  const m = modsOf(me), acts = activeList(me.parts);
+  $('gSkill').innerHTML = (m.blade ? '特技:すくい上げ。' : me.shape === 'circle' ? '特技:受け流し。' : '') +
+    (acts.length ? '技:' + acts.map((id, k) => '<kbd>' + KEYLABEL.solo[k] + '</kbd>' + PART_BY[id].icon + esc(PART_BY[id].name)).join(' ') + '。' : '技なし。') +
+    '<br>「守り」の数字は、そこを押されたときに相手の力が何倍になるか(小さいほど強い)。';
+}
+let gInit = false;
+function openGarage() {
+  show('sGarage');
+  if (!gInit) {
+    gInit = true;
+    $('gName').addEventListener('input', () => { me.name = $('gName').value.trim() || 'マイロボ'; saveMe(); });
+    gPaints = [
+      makeSwatches($('gColor'), () => me.color, (v) => { me.color = v; saveMe(); }),
+      makeSeg($('gShape'), objItems(SHAPES), () => me.shape, (v) => { me.shape = v; if (v === 'wedge' && me.parts.blade) delete me.parts.blade; saveMe(); if (gPartsRender) gPartsRender(); }),
+      makeSeg($('gDrive'), objItems(DRIVES), () => me.drive, (v) => { me.drive = v; saveMe(); }),
+      makeSeg($('gFind'), objItems(TACTICS.find), () => me.find, (v) => { me.find = v; saveMe(); }),
+      makeSeg($('gEdge'), objItems(TACTICS.edge), () => me.edge, (v) => { me.edge = v; saveMe(); }),
+      makeSeg($('gWing'), objItems(TACTICS.wing), () => me.wing, (v) => { me.wing = v; saveMe(); }),
+    ];
+    gPartsRender = partsEditor($('gParts'), () => me, saveMe, 'solo');
+  }
+  $('gName').value = me.name;
+  gPaints.forEach((p) => p()); gPartsRender();
+  renderStats();
+}
+$('gDone').addEventListener('click', () => show('sHome'));
+$('gTest').addEventListener('click', () => startBattle({ mode: 'test', dummy: 'still' }));
+$('gWatch').addEventListener('click', () => openSelect('watch'));
+
+/* ===== 相手えらび ===== */
+let selMode = 'cpu';
+function openSelect(mode) {
+  selMode = mode; show('sSelect');
+  $('selTitle').textContent = mode === 'cpu' ? '勝ち抜き戦:相手をえらぶ' : 'オート観戦:相手をえらぶ';
+  $('selSub').textContent = mode === 'cpu' ? '勝つと次の相手と戦えるようになる。自分で操作して戦おう' : '「' + me.name + '」がガレージの作戦どおりに自動で戦う。技もオートで使う';
+  const list = $('cpuList');
+  list.innerHTML = CPUS.map((c, i) => {
+    const locked = mode === 'cpu' && i > cleared + 1, won = i <= cleared;
+    return '<button type="button" class="cpu" data-i="' + i + '"' + (locked ? ' disabled' : '') + '>' +
+      (locked ? '<span class="lock">🔒 ロック</span>' : won ? '<span class="won chip ok">勝ち</span>' : '') +
+      '<canvas width="144" height="144"></canvas><span class="nm">' + (i + 1) + '. ' + esc(c.name) + '</span>' +
+      '<span class="row" style="gap:4px"><span class="chip">' + SHAPES[c.shape].name + '</span><span class="chip">' + DRIVES[c.drive].name + '</span><span class="chip">' + TACTICS.find[c.find] + '</span></span>' +
+      '<span class="pp">' + partIcons(c.parts) + ' <span class="chip">コスト ' + partsCost(c.parts) + '</span></span>' +
+      '<span class="stars" aria-label="強さ' + c.stars + '">' + '★'.repeat(c.stars) + '<span style="color:#D5DEF5">' + '★'.repeat(5 - c.stars) + '</span></span>' +
+      '<span class="ds">' + esc(c.desc) + '</span></button>';
+  }).join('');
+  list.querySelectorAll('.cpu').forEach((b) => drawPortrait(b.querySelector('canvas'), CPUS[+b.dataset.i], -Math.PI / 4));
+}
+$('cpuList').addEventListener('click', (e) => {
+  const b = e.target.closest('.cpu'); if (!b || b.disabled) return;
+  startBattle({ mode: selMode, cpu: +b.dataset.i });
+});
+$('selBack').addEventListener('click', () => (selMode === 'watch' ? openGarage() : show('sHome')));
+
+/* ===== ふたりで ===== */
+let dInit = false, dPaints = [], p2PartsRender = null;
+function saveP2() { p2 = fixSpec(p2, DEF_P2); store.set('p2', p2); }
+function openDuo() {
+  show('sDuo');
+  if (!dInit) {
+    dInit = true;
+    $('p2Name').addEventListener('input', () => { p2.name = $('p2Name').value.trim() || 'ライバル'; saveP2(); });
+    dPaints = [
+      makeSwatches($('p2Color'), () => p2.color, (v) => { p2.color = v; saveP2(); }),
+      makeSeg($('p2Shape'), objItems(SHAPES), () => p2.shape, (v) => { p2.shape = v; if (v === 'wedge' && p2.parts.blade) delete p2.parts.blade; saveP2(); if (p2PartsRender) p2PartsRender(); }),
+      makeSeg($('p2Drive'), objItems(DRIVES), () => p2.drive, (v) => { p2.drive = v; saveP2(); }),
+    ];
+    p2PartsRender = partsEditor($('p2Parts'), () => p2, saveP2, 'p2');
+  }
+  $('p2Name').value = p2.name; dPaints.forEach((p) => p()); p2PartsRender();
+  $('d1Name').textContent = me.name;
+  $('d1Meta').innerHTML = SHAPES[me.shape].name + '・' + DRIVES[me.drive].name + ' ／ コスト ' + partsCost(me.parts) + ' ' + partIcons(me.parts) +
+    '<br>' + activeList(me.parts).map((id, k) => '<kbd>' + KEYLABEL.p1[k] + '</kbd>' + PART_BY[id].icon + esc(PART_BY[id].name)).join(' ');
+  drawPortrait($('d1Cv'), me, -Math.PI / 4);
+}
+$('dBack').addEventListener('click', () => show('sHome'));
+$('d1Edit').addEventListener('click', openGarage);
+$('dStart').addEventListener('click', () => startBattle({ mode: 'pvp' }));
+
+/* ===== キー入力 ===== */
+const keys = new Set();
+const pad = new Set(); // 画面のボタン
+const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'Enter', 'NumpadEnter',
+  'KeyJ', 'KeyK', 'KeyL', 'KeyZ', 'KeyX', 'KeyC', 'KeyQ', 'KeyE', 'KeyR', 'Comma', 'Period', 'Slash', 'Numpad1', 'Numpad2', 'Numpad3']);
+function slotOf(map, code) { for (let k = 0; k < map.length; k++) if (map[k].includes(code)) return k; return -1; }
+window.addEventListener('keydown', (e) => {
+  if (screen !== 'sBattle' || !$('modal').hidden) return;
+  if (e.target && e.target.tagName === 'INPUT') return;
+  if (GAME_KEYS.has(e.code)) e.preventDefault();
+  keys.add(e.code);
+  if (e.repeat) return;
+  if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
+  if (e.code === 'KeyR' && battle && battle.mode === 'test') { resetTest(); return; }
+  if (!battle || battle.phase !== 'fight' || battle.paused) return;
+  if (battle.mode === 'online') { const k = slotOf(KEYMAP.solo, e.code); if (k >= 0) skillFor(battle.you, k); return; }
+  if (battle.mode === 'pvp') {
+    let k = slotOf(KEYMAP.p1, e.code); if (k >= 0) skillFor(0, k);
+    k = slotOf(KEYMAP.p2, e.code); if (k >= 0) skillFor(1, k);
+  } else if (battle.human[0]) { const k = slotOf(KEYMAP.solo, e.code); if (k >= 0) skillFor(0, k); }
+});
+window.addEventListener('keyup', (e) => { keys.delete(e.code); if (screen === 'sBattle' && GAME_KEYS.has(e.code)) e.preventDefault(); });
+window.addEventListener('blur', () => { keys.clear(); pad.clear(); document.querySelectorAll('#pad button.on').forEach((b) => b.classList.remove('on')); });
+function skillFor(i, slot) {
+  if (battle.mode === 'online') { netSend({ t: 'sk', s: slot }); return; } // オンラインはサーバーで使う
+  const b = battle.ar.bots[i]; useSkill(battle.ar, b, b.skills[slot]);
+}
+/* 押しているキー → 左右のモーター出力(motorFrom は core.js) */
+function humanInput(i) {
+  const k = (c) => keys.has(c);
+  if (battle.mode === 'pvp') {
+    return i === 0 ? motorFrom(k('KeyW'), k('KeyS'), k('KeyA'), k('KeyD')) : motorFrom(k('ArrowUp'), k('ArrowDown'), k('ArrowLeft'), k('ArrowRight'));
+  }
+  return motorFrom(k('KeyW') || k('ArrowUp') || pad.has('up'), k('KeyS') || k('ArrowDown') || pad.has('down'), k('KeyA') || k('ArrowLeft') || pad.has('left'), k('KeyD') || k('ArrowRight') || pad.has('right'));
+}
+/* 画面のボタン(タッチ用) */
+$('pad').addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('button'); if (!b) return; e.preventDefault();
+  if (b.dataset.s != null) { if (battle && battle.phase === 'fight' && !battle.paused) skillFor(0, +b.dataset.s); return; }
+  pad.add(b.dataset.k); b.classList.add('on');
+  try { b.setPointerCapture(e.pointerId); } catch (err) { /* なくてもよい */ }
+});
+const padUp = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.s != null) return; pad.delete(b.dataset.k); b.classList.remove('on'); };
+$('pad').addEventListener('pointerup', padUp);
+$('pad').addEventListener('pointercancel', padUp);
+$('pad').addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* ===== 対戦 ===== */
+let battle = null;
+const START = [{ x: -25, y: 0, th: 0 }, { x: 25, y: 0, th: Math.PI }];
+function cpuCfg(c) { return { find: c.find, edge: c.edge, wing: c.wing, skill: c.skill, maxSp: c.maxSp }; }
+function startBattle(o) {
+  closeModal();
+  const b = { mode: o.mode, cpu: o.cpu, dummy: o.dummy || 'still', score: [0, 0], round: 0, history: [], fx: new FX(), speed: 1, paused: false, acc: 0 };
+  if (o.mode === 'cpu') { b.specs = [me, CPUS[o.cpu]]; b.human = [true, false]; b.cfg = [null, cpuCfg(CPUS[o.cpu])]; b.tags = ['あなた', 'CPU']; b.viewer = 0; b.keysets = ['solo', null]; }
+  else if (o.mode === 'watch') { b.specs = [me, CPUS[o.cpu]]; b.human = [false, false]; b.cfg = [{ find: me.find, edge: me.edge, wing: me.wing, skill: MY_SKILL }, cpuCfg(CPUS[o.cpu])]; b.tags = ['オート', 'CPU']; b.viewer = -1; b.keysets = [null, null]; }
+  else if (o.mode === 'pvp') { b.specs = [me, p2]; b.human = [true, true]; b.cfg = [null, null]; b.tags = ['1P', '2P']; b.viewer = -1; b.keysets = ['p1', 'p2']; }
+  else { b.specs = [me, null]; b.human = [true, false]; b.tags = ['あなた', '']; b.viewer = 0; b.keysets = ['solo', null]; setDummy(b, b.dummy); }
+  battle = b;
+  show('sBattle'); battle = b;
+  $('spdSeg').hidden = o.mode !== 'watch';
+  $('bReset').hidden = o.mode !== 'test';
+  $('bPause').hidden = false;
+  $('pad').hidden = !(b.human[0] && !b.human[1] && isTouch());
+  $('padSk').innerHTML = activeList(me.parts).map((id, k) => '<button type="button" data-s="' + k + '" aria-label="' + esc(PART_BY[id].name) + '">' + PART_BY[id].icon + '</button>').join('');
+  renderKeysHint();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  nextRound();
+}
+function setDummy(b, kind) {
+  b.dummy = kind;
+  const plain = { name: '練習台', color: '#C9D3F0', shape: 'square', drive: 'balance', parts: {} };
+  if (kind === 'still') { b.specs[1] = plain; b.cfg = [null, null]; }
+  else if (kind === 'slow') { b.specs[1] = plain; b.cfg = [null, { find: 'rush', edge: 'safe', wing: 'pushed', skill: 0.4, maxSp: 45 }]; }
+  else { const c = CPUS[+kind]; b.specs[1] = c; b.cfg = [null, cpuCfg(c)]; }
+}
+function isTouch() { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
+function renderKeysHint() {
+  const b = battle, el = $('keysHint');
+  if (b.mode === 'pvp') el.innerHTML = '1P <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 技<kbd>Q</kbd><kbd>E</kbd><kbd>R</kbd> ／ 2P <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 技<kbd>,</kbd><kbd>.</kbd><kbd>/</kbd>';
+  else if (b.mode === 'watch') el.innerHTML = 'オート観戦中。<kbd>Esc</kbd> 一時停止';
+  else if (b.mode === 'online') el.innerHTML = '<kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>(<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)うごく ・ 技 <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd>(<kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd>) ・ <span class="ping" id="bPing"></span>';
+  else if (b.mode === 'test') {
+    el.innerHTML = '<span class="row" style="gap:6px"><span>練習台:</span><span class="seg" id="dumSeg"></span></span>';
+    makeSeg($('dumSeg'), [['still', '動かない'], ['slow', 'ゆっくり来る']].concat(CPUS.map((c, i) => [String(i), c.name])), () => b.dummy, (v) => { setDummy(b, v); resetTest(); if (document.activeElement) document.activeElement.blur(); });
+  } else el.innerHTML = '<kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>(<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)うごく ・ 技 <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd>(<kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd>) ・ <kbd>Esc</kbd> 一時停止';
+}
+makeSeg($('spdSeg'), [['1', '1倍'], ['2', '2倍'], ['4', '4倍']], () => String(battle ? battle.speed : 1), (v) => { if (battle) battle.speed = +v; });
+
+function buildArena() {
+  const b = battle, ar = new Arena();
+  b.specs.forEach((s, i) => { const p = START[i]; ar.add(makeBot(s, p.x, p.y, p.th)); });
+  b.ar = ar; b.mem = [{}, {}]; b.fx.reset();
+}
+function nextRound() {
+  const b = battle; b.round++;
+  buildArena();
+  if (b.mode === 'test') { b.phase = 'fight'; b.phaseT = 0; showBanner('テスト走行', '技もためせる。<kbd>R</kbd>でリセット', 1400); }
+  else { b.phase = 'count'; b.phaseT = sec(b.mode === 'watch' ? 1.6 : 2.4); b.lastCount = null; }
+  renderHud();
+}
+function resetTest() { if (!battle || battle.mode !== 'test') return; buildArena(); battle.phase = 'fight'; battle.outT = 0; hideBanner(); }
+
+let bannerTimer = null;
+function showBanner(big, small, ms, pop) {
+  const el = $('banner'); clearTimeout(bannerTimer);
+  el.innerHTML = '<div class="big">' + esc(big) + '</div>' + (small ? '<div class="small">' + small + '</div>' : '');
+  el.className = 'banner'; el.hidden = false;
+  if (pop) { void el.offsetWidth; el.classList.add('pop'); }
+  if (ms) bannerTimer = setTimeout(() => { el.hidden = true; }, ms);
+}
+function hideBanner() { clearTimeout(bannerTimer); $('banner').hidden = true; }
+function togglePause() {
+  if (!battle || battle.phase === 'over' || battle.mode === 'online') return; // オンラインは止められない
+  battle.paused = !battle.paused;
+  $('bPause').textContent = battle.paused ? 'つづける' : '一時停止';
+  if (battle.paused) showBanner('一時停止', '<kbd>Esc</kbd> でつづける');
+  else hideBanner();
+}
+$('bPause').addEventListener('click', () => { togglePause(); $('bPause').blur(); });
+$('spdSeg').addEventListener('click', () => { if (document.activeElement) document.activeElement.blur(); });
+$('bReset').addEventListener('click', () => { resetTest(); $('bReset').blur(); });
+$('bQuit').addEventListener('click', () => {
+  const m = battle ? battle.mode : 'cpu';
+  if (m === 'online') { netSend({ t: 'leave' }); battle = null; hideBanner(); openOnline(); return; }
+  battle = null; hideBanner();
+  if (m === 'test' || m === 'watch') openGarage(); else if (m === 'pvp') openDuo(); else openSelect('cpu');
+});
+
+/* 1ステップ(1/60秒)すすめる */
+function stepBattle() {
+  const b = battle, ar = b.ar;
+  if (b.phase === 'count') {
+    const n = Math.ceil(b.phaseT / (b.mode === 'watch' ? sec(0.53) : sec(0.8)));
+    if (n !== b.lastCount && n > 0) { b.lastCount = n; showBanner(String(n), '', 0, true); SFX.play('count'); }
+    if (--b.phaseT <= 0) { b.phase = 'fight'; showBanner('はっけよい!', '', 700, true); SFX.play('go'); }
+    return;
+  }
+  if (b.phase === 'end') { if (--b.phaseT <= 0) afterRound(); return; }
+  if (b.phase !== 'fight') return;
+  ar.bots.forEach((bot, i) => {
+    if (bot.out || bot.deployT > 0) return;
+    if (b.human[i]) { const [l, r] = humanInput(i); bot.L = l; bot.R = r; }
+    else if (b.cfg[i]) aiThink(bot, ar.bots[1 - i], ar, b.cfg[i], b.mem[i]);
+    else { bot.L = 0; bot.R = 0; }
+  });
+  ar.step();
+  b.fx.feed(ar);
+  if (b.mode === 'test') {
+    for (const e of ar.events) if (e.k === 'out') { b.outT = sec(1.2); b.fx.text(0, -6, e.i === 0 ? '場外!' : '押し出し!', e.i === 0 ? '#FFFFFF' : '#FF7A45', 9, 1300); }
+    if (b.outT > 0 && --b.outT === 0) resetTest();
+    return;
+  }
+  const r = judgeRound(ar);
+  if (r) endRound(r);
+}
+function endRound(r) {
+  const b = battle; b.phase = 'end'; b.phaseT = sec(2.3);
+  if (r.winner >= 0) b.score[r.winner]++;
+  b.history.push({ round: b.round, winner: r.winner, kind: r.kind, note: r.note || '' });
+  const name = r.winner >= 0 ? b.ar.bots[r.winner].name : '';
+  const big = r.kind === '引き分け' ? '引き分け' : r.kind === '自分で出た' ? '場外!' : r.kind === '押し出し' ? '押し出し!' : '時間切れ';
+  showBanner(big, r.winner >= 0 ? esc(name) + ' の勝ち' + (r.note ? '(' + esc(r.note) + ')' : '') : 'このラウンドは数えない', 0, true);
+  if (b.mode === 'cpu') SFX.play(r.winner === 0 ? 'win' : r.winner === 1 ? 'lose' : 'reset');
+  renderHud();
+}
+function afterRound() {
+  const b = battle;
+  if (b.score[0] >= 2 || b.score[1] >= 2 || b.round >= 5) { b.phase = 'over'; hideBanner(); showResult(); return; }
+  hideBanner(); nextRound();
+}
+function showResult() {
+  const b = battle, [s0, s1] = b.score, w = s0 > s1 ? 0 : s1 > s0 ? 1 : -1;
+  const names = b.ar.bots.map((x) => x.name);
+  let title, cls = '', msg = '', btns = '';
+  if (b.mode === 'cpu') {
+    if (w === 0) {
+      title = 'あなたの勝ち!'; cls = 'win';
+      const first = b.cpu > cleared;
+      if (first) { cleared = b.cpu; store.set('clear', cleared); }
+      msg = b.cpu === CPUS.length - 1 ? 'ヨコヅナに勝った! 全員クリア、おめでとう!' : first ? '次の相手「' + esc(CPUS[b.cpu + 1].name) + '」と戦えるようになった!' : esc(CPUS[b.cpu].name) + ' にまた勝った!';
+      if (b.cpu < CPUS.length - 1) btns += '<button class="btn primary" data-a="next">次の相手へ</button>';
+    } else { title = w === 1 ? '負け…' : '引き分け'; msg = w === 1 ? 'パーツや技の組み合わせを変えたり、横から当たってみよう。' : ''; }
+    btns += '<button class="btn' + (w === 0 ? '' : ' primary') + '" data-a="again">もう一度</button><button class="btn" data-a="select">相手をえらぶ</button><button class="btn" data-a="garage">ガレージ</button>';
+  } else {
+    title = w >= 0 ? names[w] + ' の勝ち!' : '引き分け'; cls = w >= 0 ? 'win' : '';
+    if (b.mode === 'watch') msg = w === 0 ? '作戦がうまくいった!' : w === 1 ? 'ガレージでパーツや作戦を変えて、もう一度ためしてみよう。' : '';
+    btns = '<button class="btn primary" data-a="again">もう一度</button>' + (b.mode === 'watch' ? '<button class="btn" data-a="garage">ガレージで変える</button><button class="btn" data-a="select">相手をえらぶ</button>' : '<button class="btn" data-a="duo">ロボをえらび直す</button>');
+  }
+  btns += '<button class="btn" data-a="home">ホーム</button>';
+  const hist = b.history.map((h) => '<div><b>R' + h.round + '</b> ' + esc(h.kind) + ' — ' + (h.winner >= 0 ? esc(names[h.winner]) + ' の勝ち' : '引き分け') + (h.note ? '<span class="sub">(' + esc(h.note) + ')</span>' : '') + '</div>').join('');
+  openModal('<div class="res-title ' + cls + '">' + esc(title) + '</div><p style="text-align:center;font-size:22px;font-weight:800;margin:6px 0">' + s0 + ' - ' + s1 + '</p>' +
+    (msg ? '<p style="text-align:center;margin:0">' + msg + '</p>' : '') + '<div class="hist">' + hist + '</div><div class="row" style="justify-content:center">' + btns + '</div>', (box) => {
+    box.addEventListener('click', (e) => {
+      const a = e.target.closest('button'); if (!a) return;
+      const act = a.dataset.a;
+      if (act === 'again') startBattle({ mode: b.mode, cpu: b.cpu });
+      else if (act === 'next') startBattle({ mode: 'cpu', cpu: b.cpu + 1 });
+      else if (act === 'select') { closeModal(); openSelect(b.mode === 'watch' ? 'watch' : 'cpu'); }
+      else if (act === 'garage') { closeModal(); openGarage(); }
+      else if (act === 'duo') { closeModal(); openDuo(); }
+      else { closeModal(); show('sHome'); }
+    });
+  });
+}
+
+/* ---------- 上の表示 ---------- */
+function skillChip(bot, id, label) {
+  const P = PART_BY[id], rule = SKILL_RULE[id];
+  let cls = 'sk', st;
+  const active = (id === 'stealth' && bot.stealthT > 0) || (id === 'barrier' && bot.barrierT > 0) || (id === 'boost' && bot.boostT > 0) || (id === 'wings' && (bot.wings || bot.deployT > 0));
+  if (active) { cls += ' on'; st = id === 'wings' ? '開いた' : '発動中'; }
+  else if (bot.uses[id] <= 0 || (id === 'wings' && bot.wingUsed)) { cls += ' used'; st = 'なし'; }
+  else if (bot.cd[id] > 0) st = (bot.cd[id] / HZ).toFixed(1);
+  else { cls += ' ready'; st = rule.uses >= 99 ? 'OK' : '×' + bot.uses[id]; }
+  return '<span class="' + cls + '">' + (label ? '<kbd>' + esc(label) + '</kbd>' : '') + P.icon + esc(P.name) + ' ' + st + '</span>';
+}
+function hudSide(i) {
+  const b = battle, bot = b.ar.bots[i], s = b.specs[i];
+  if (!s) return '';
+  const dots = b.mode === 'test' ? '' : '<span class="dots">' + [0, 1].map((k) => '<b class="' + (b.score[i] > k ? 'on' : '') + '"></b>').join('') + '</span>';
+  const st = bot.out ? '土俵の外' : bot.liftT > 0 ? '浮かされている!' : bot.press > 0 && bot.pushF > 0.05 ? '押している!' : bot.press > 0 ? '押されている' : (bot.cl === 'white' || bot.cr === 'white') ? '土俵ぎわ!' : '';
+  const labels = b.keysets[i] ? KEYLABEL[b.keysets[i]] : [];
+  const sks = bot.skills.map((id, k) => skillChip(bot, id, labels[k])).join('');
+  const nm = '<i style="background:' + s.color + '"></i>' + esc((b.tags[i] ? b.tags[i] + ' ' : '') + s.name);
+  return '<div class="nm">' + (i === 0 ? nm + ' ' + dots : dots + ' ' + nm) + '</div>' +
+    '<div class="meta">' + SHAPES[s.shape].name + '・' + DRIVES[s.drive].name + ' ' + partIcons(Object.fromEntries(Object.entries(s.parts || {}).filter(([k]) => PART_BY[k] && PART_BY[k].kind === 'pass'))) + (st ? ' ／ <b>' + st + '</b>' : '') + '</div>' +
+    (sks ? '<div class="sks">' + sks + '</div>' : '');
+}
+let hudCache = ['', ''];
+function renderHud() {
+  const b = battle; if (!b || !b.ar) return;
+  for (const i of [0, 1]) { const h = hudSide(i); if (h !== hudCache[i]) { $('hud' + i).innerHTML = h; hudCache[i] = h; } }
+  $('hud1').style.visibility = b.specs[1] ? '' : 'hidden';
+  if (b.mode === 'test') { $('hudRound').textContent = 'テスト走行'; $('hudTime').textContent = '∞'; $('hudTime').className = 'tm'; }
+  else {
+    $('hudRound').textContent = 'ラウンド' + b.round;
+    const left = b.phase === 'count' ? 30 : Math.max(0, Math.ceil((SIM.ROUND_T - b.ar.tick) / HZ));
+    $('hudTime').textContent = left; $('hudTime').className = 'tm' + (left <= 5 && b.phase === 'fight' ? ' low' : '');
+  }
+  const [A, B] = b.ar.bots, tot = A.pushF + B.pushF, on = b.ar.touching && tot > 0.02;
+  $('m0').style.width = (on ? A.pushF / tot * 50 : 0) + '%'; $('m0').style.background = A.color;
+  $('m1').style.width = (on ? B.pushF / tot * 50 : 0) + '%'; $('m1').style.background = B.color;
+}
+
+/* ===================== オンライン対戦 =====================
+   試合の計算はサーバー。ここではキー入力と技を送り、30回/秒で届く状態を、間をなめらかにつないで描く */
+const NET = { ws: null, open: false, rtt: null };
+const onlineOK = location.protocol === 'http:' || location.protocol === 'https:';
+function netConnect() {
+  return new Promise((resolve, reject) => {
+    if (NET.ws && NET.open) { resolve(); return; }
+    if (!onlineOK) { reject(new Error('file')); return; }
+    let ws;
+    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { reject(e); return; }
+    NET.ws = ws; NET.open = false;
+    const to = setTimeout(() => { if (!NET.open) { try { ws.close(); } catch (e) { /* すでに閉じている */ } reject(new Error('timeout')); } }, 8000);
+    ws.onopen = () => { clearTimeout(to); NET.open = true; resolve(); };
+    ws.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } onNet(m); };
+    ws.onclose = () => { clearTimeout(to); const was = NET.open; NET.open = false; if (NET.ws === ws) NET.ws = null; if (was) onNetClosed(); else reject(new Error('closed')); };
+    ws.onerror = () => {};
+  });
+}
+function netSend(m) { if (NET.ws && NET.open) NET.ws.send(JSON.stringify(m)); }
+setInterval(() => { if (NET.open) netSend({ t: 'ping', c: performance.now() }); }, 3000);
+function onNetClosed() {
+  lobbyBusy(false);
+  if (battle && battle.mode === 'online') {
+    battle.phase = 'over'; hideBanner();
+    openModal('<div class="res-title">接続が切れました</div><p style="text-align:center">ネットワークを確認して、もう一度ためしてね。</p><div class="row" style="justify-content:center"><button class="btn primary" data-a="lobby">ロビーへ</button><button class="btn" data-a="home">ホーム</button></div>', bindOnlineModal);
+  } else if (screen === 'sOnline') setStatus('サーバーとの接続が切れました。もう一度ボタンを押してね。', true);
+}
+/* ---- ロビー ---- */
+function setStatus(html, ng) { const el = $('oStatus'); el.innerHTML = html; el.className = 'status' + (ng ? ' ng' : ''); }
+function lobbyBusy(busy, all) { ['oQuick', 'oCreate', 'oJoin', 'oCode'].forEach((id) => { $(id).disabled = busy || !!all; }); $('oCancel').hidden = !busy; }
+function openOnline() {
+  show('sOnline');
+  $('oName').textContent = me.name;
+  $('oMeta').innerHTML = SHAPES[me.shape].name + '・' + DRIVES[me.drive].name + ' ／ コスト ' + partsCost(me.parts) + ' ' + partIcons(me.parts) +
+    '<br>' + activeList(me.parts).map((id, k) => '<kbd>' + KEYLABEL.solo[k] + '</kbd>' + PART_BY[id].icon + esc(PART_BY[id].name)).join(' ');
+  drawPortrait($('oCv'), me, -Math.PI / 4);
+  if (!onlineOK) { setStatus('オンライン対戦は、サーバーのページ(URL)から開いたときだけ使えます。', true); lobbyBusy(false, true); return; }
+  setStatus('ボタンを押して相手をさがそう。');
+  lobbyBusy(false);
+}
+async function lobbyAct(msg) {
+  lobbyBusy(true); setStatus('<span class="dotty">サーバーにつないでいます</span>');
+  try { await netConnect(); } catch (e) { setStatus('サーバーにつながりませんでした。少し待ってからもう一度ためしてね。', true); lobbyBusy(false); return; }
+  netSend(Object.assign({ spec: { name: me.name, color: me.color, shape: me.shape, drive: me.drive, parts: me.parts } }, msg));
+}
+$('mOnline').addEventListener('click', openOnline);
+$('oBack').addEventListener('click', () => { netSend({ t: 'leave' }); show('sHome'); });
+$('oEdit').addEventListener('click', () => { netSend({ t: 'leave' }); openGarage(); });
+$('oQuick').addEventListener('click', () => lobbyAct({ t: 'quick' }));
+$('oCreate').addEventListener('click', () => lobbyAct({ t: 'create' }));
+$('oJoin').addEventListener('click', () => {
+  const c = $('oCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (c.length !== 4) { setStatus('コードは4文字だよ。', true); return; }
+  lobbyAct({ t: 'join', code: c });
+});
+$('oCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('oJoin').click(); });
+$('oCancel').addEventListener('click', () => { netSend({ t: 'leave' }); lobbyBusy(false); setStatus('やめました。'); });
+function onNet(m) {
+  if (m.t === 'pong') {
+    NET.rtt = Math.round(performance.now() - m.c);
+    const txt = '通信 ' + NET.rtt + 'ms'; if ($('oPing')) $('oPing').textContent = txt; const bp = document.getElementById('bPing'); if (bp) bp.textContent = txt;
+    return;
+  }
+  if (m.t === 'queued') { setStatus('<span class="dotty">相手をさがしています</span><br><span class="sub">だれかがクイックマッチを押すと始まります</span>'); return; }
+  if (m.t === 'room') { setStatus('このコードを友だちに教えてね<div class="code">' + esc(m.code) + '</div><span class="dotty sub">相手を待っています</span>'); return; }
+  if (m.t === 'err') { setStatus(esc(m.msg), true); lobbyBusy(false); return; }
+  if (m.t === 'start') { onlineStart(m); return; }
+  if (!battle || battle.mode !== 'online') return;
+  if (m.t === 's') onSnap(m);
+  else if (m.t === 're') onRoundEnd(m);
+  else if (m.t === 'over') onOver(m);
+  else if (m.t === 'rematchAsk') { const el = document.getElementById('rmMsg'); if (el) el.textContent = '相手が「もう一度」を押しました!'; }
+  else if (m.t === 'opLeft') onOpLeft();
+}
+/* ---- 試合 ---- */
+function makeView(specs) { return { tick: 0, touching: false, events: [], shots: [], oils: [], bots: specs.map((s, i) => makeBot(s, START[i].x, START[i].y, START[i].th)) }; }
+function onlineStart(m) {
+  closeModal(); lobbyBusy(false);
+  const you = m.you;
+  const b = { mode: 'online', you, specs: m.specs, score: [0, 0], round: 1, history: [], fx: new FX(), speed: 1, paused: false, acc: 0, phase: 'count', lastCount: null,
+    tags: you === 0 ? ['あなた', '相手'] : ['相手', 'あなた'], viewer: you, human: [you === 0, you === 1], keysets: you === 0 ? ['solo', null] : [null, 'solo'], snaps: [], inBits: -1 };
+  b.ar = makeView(b.specs);
+  battle = b; show('sBattle'); battle = b;
+  $('spdSeg').hidden = true; $('bReset').hidden = true; $('bPause').hidden = true;
+  $('pad').hidden = !isTouch();
+  $('padSk').innerHTML = activeList(b.specs[you].parts).map((id, k) => '<button type="button" data-s="' + k + '" aria-label="' + esc(PART_BY[id].name) + '">' + PART_BY[id].icon + '</button>').join('');
+  renderKeysHint();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  hideBanner(); hudCache = ['', ''];
+}
+function setPositions(v, cur, prev, a) {
+  cur.b.forEach((q, i) => {
+    const bot = v.bots[i], p = prev ? prev.b[i] : null;
+    if (p) { bot.x = lerp(p[0], q[0], a); bot.y = lerp(p[1], q[1], a); bot.th = p[2] + angDiff(q[2], p[2]) * a; }
+    else { bot.x = q[0]; bot.y = q[1]; bot.th = q[2]; }
+  });
+}
+function onSnap(m) {
+  const b = battle, v = b.ar;
+  if (m.rd !== b.round) { b.round = m.rd; b.fx.reset(); b.lastCount = null; b.snaps = []; } // 新しいラウンド
+  b.snaps.push({ m, at: performance.now() }); if (b.snaps.length > 3) b.snaps.shift();
+  v.tick = m.tk; v.touching = !!m.to; b.score = m.sc;
+  m.b.forEach((q, i) => {
+    const bot = v.bots[i], f = q[5];
+    bot.L = q[3]; bot.R = q[4]; bot.out = !!(f & 1); bot.wings = !!(f & 2); bot.wingUsed = !!(f & 4); bot.cl = f & 8 ? 'white' : 'black'; bot.cr = f & 16 ? 'white' : 'black';
+    bot.liftT = q[6]; bot.deployT = q[7]; bot.stealthT = q[8]; bot.boostT = q[9]; bot.barrierT = q[10]; bot.pushF = q[11]; bot.press = q[12];
+    bot.skills.forEach((id, k) => { bot.uses[id] = q[13][k]; bot.cd[id] = q[14][k]; });
+  });
+  v.oils = m.oi.map((o) => ({ x: o[0], y: o[1], r: o[2], life: o[3] }));
+  if (m.ph === 'count') {
+    const n = Math.ceil(m.cnt / sec(0.8));
+    if (n !== b.lastCount && n > 0) { b.lastCount = n; showBanner(String(n), '', 0, true); SFX.play('count'); }
+  }
+  if (b.phase === 'count' && m.ph === 'fight') { showBanner('はっけよい!', '', 700, true); SFX.play('go'); }
+  if (b.phase !== 'over') b.phase = m.ph;
+  setPositions(v, m, null, 1);
+  v.events = m.ev || []; b.fx.feed(v); v.events = [];
+}
+function onRoundEnd(m) {
+  const b = battle; b.score = m.sc; b.history.push({ round: m.rd, winner: m.w, kind: m.kind, note: m.note });
+  const big = m.kind === '引き分け' ? '引き分け' : m.kind === '自分で出た' ? '場外!' : m.kind === '押し出し' ? '押し出し!' : '時間切れ';
+  showBanner(big, m.w >= 0 ? esc(b.specs[m.w].name) + (m.w === b.you ? '(あなた)' : '') + ' の勝ち' + (m.note ? '(' + esc(m.note) + ')' : '') : 'このラウンドは数えない', 0, true);
+  SFX.play(m.w === b.you ? 'win' : m.w < 0 ? 'reset' : 'lose');
+}
+function onOver(m) {
+  const b = battle; b.phase = 'over'; b.score = m.sc; b.history = m.hist; hideBanner();
+  const [s0, s1] = m.sc, w = s0 > s1 ? 0 : s1 > s0 ? 1 : -1, names = b.specs.map((s) => s.name);
+  const title = w < 0 ? '引き分け' : w === b.you ? 'あなたの勝ち!' : '負け…';
+  const hist = b.history.map((h) => '<div><b>R' + h.round + '</b> ' + esc(h.kind) + ' — ' + (h.winner >= 0 ? esc(names[h.winner]) + ' の勝ち' : '引き分け') + (h.note ? '<span class="sub">(' + esc(h.note) + ')</span>' : '') + '</div>').join('');
+  openModal('<div class="res-title ' + (w === b.you ? 'win' : '') + '">' + title + '</div>' +
+    '<p style="text-align:center;font-size:20px;font-weight:800;margin:6px 0">' + esc(names[0]) + ' ' + s0 + ' - ' + s1 + ' ' + esc(names[1]) + '</p>' +
+    '<div class="hist">' + hist + '</div><p id="rmMsg" class="sub" style="text-align:center;min-height:1.6em;margin:0 0 8px"></p>' +
+    '<div class="row" style="justify-content:center"><button class="btn primary" data-a="rematch">もう一度(同じ相手)</button><button class="btn" data-a="lobby">ロビーへ</button><button class="btn" data-a="home">ホーム</button></div>', bindOnlineModal);
+  SFX.play(w === b.you ? 'win' : 'lose');
+}
+function onOpLeft() {
+  const b = battle;
+  if (b.phase === 'over' && !$('modal').hidden) {
+    const el = document.getElementById('rmMsg'); if (el) el.textContent = '相手は退出しました';
+    const rb = $('modalBox').querySelector('[data-a="rematch"]'); if (rb) rb.disabled = true;
+    return;
+  }
+  b.phase = 'over'; hideBanner();
+  openModal('<div class="res-title win">相手が退出しました</div><p style="text-align:center">この試合はあなたの勝ち(不戦勝)。</p><div class="row" style="justify-content:center"><button class="btn primary" data-a="lobby">ロビーへ</button><button class="btn" data-a="home">ホーム</button></div>', bindOnlineModal);
+}
+function bindOnlineModal(box) {
+  box.addEventListener('click', (e) => {
+    const a = e.target.closest('button'); if (!a || a.disabled) return;
+    if (a.dataset.a === 'rematch') { netSend({ t: 'rematch' }); a.disabled = true; const el = document.getElementById('rmMsg'); if (el) el.textContent = '相手を待っています…'; }
+    else if (a.dataset.a === 'lobby') { closeModal(); netSend({ t: 'leave' }); battle = null; openOnline(); }
+    else { closeModal(); netSend({ t: 'leave' }); battle = null; show('sHome'); }
+  });
+}
+function inputBits() {
+  const k = (c) => keys.has(c); let v = 0;
+  if (k('KeyW') || k('ArrowUp') || pad.has('up')) v |= IN.UP;
+  if (k('KeyS') || k('ArrowDown') || pad.has('down')) v |= IN.DOWN;
+  if (k('KeyA') || k('ArrowLeft') || pad.has('left')) v |= IN.LEFT;
+  if (k('KeyD') || k('ArrowRight') || pad.has('right')) v |= IN.RIGHT;
+  return v;
+}
+/* 毎フレーム:入力が変わったら送る。届いた2つの状態の間をなめらかにつないで描く(1回ぶん=約0.03秒おくれて表示) */
+function onlineFrame(now) {
+  const b = battle, s = b.snaps;
+  if (b.phase !== 'over') { const bits = $('modal').hidden ? inputBits() : 0; if (bits !== b.inBits) { b.inBits = bits; netSend({ t: 'in', k: bits }); } }
+  if (!s.length) return;
+  const cur = s[s.length - 1], prev = s.length > 1 ? s[s.length - 2] : null;
+  const span = prev ? Math.max(16, cur.at - prev.at) : 33;
+  const a = prev ? clamp((now - cur.at) / span, 0, 1) : 1;
+  setPositions(b.ar, cur.m, prev && prev.m, a);
+  const back = (a - 1) * span / 1000; // 弾もロボと同じだけおくらせる
+  b.ar.shots = cur.m.sh.map((q) => ({ x: q[0] + q[2] * back, y: q[1] + q[3] * back, vx: q[2], vy: q[3], owner: q[4], color: b.specs[q[4]].color }));
+}
+
+/* ---------- メインループ ---------- */
+let last = performance.now(), homeTh = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (screen === 'sBattle' && battle) {
+    if (battle.mode === 'online') onlineFrame(now);
+    else if (!battle.paused && battle.phase !== 'over') {
+      battle.acc += dt * battle.speed;
+      let n = 0;
+      while (battle && battle.acc >= DT && n < 40) { battle.acc -= DT; stepBattle(); n++; }
+      if (battle && n >= 40) battle.acc = 0;
+    }
+    if (battle && battle.ar) { drawArena($('cv'), battle.ar, battle.fx, battle.tags, battle.viewer); renderHud(); }
+  } else if (screen === 'sHome') {
+    homeTh += dt * 0.6; fitCanvas($('homeCv')); drawPortrait($('homeCv'), me, homeTh, true);
+  } else if (screen === 'sGarage') {
+    homeTh += dt * 0.6; fitCanvas($('gCv'));
+    const showW = !!me.parts.wings && Math.sin(homeTh * 0.8) > 0.3, showB = !!me.parts.barrier && Math.sin(homeTh * 0.8 + 2) > 0.5;
+    drawPortrait($('gCv'), me, homeTh, true, { wings: showW, barrierT: showB ? 1 : 0 });
+  }
+}
+renderHome();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
