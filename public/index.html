@@ -937,7 +937,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => { keys.delete(e.code); if (screen === 'sBattle' && GAME_KEYS.has(e.code)) e.preventDefault(); });
 window.addEventListener('blur', () => { keys.clear(); pad.clear(); document.querySelectorAll('#pad button.on').forEach((b) => b.classList.remove('on')); });
 function skillFor(i, slot) {
-  if (battle.mode === 'online') { netSend({ t: 'sk', s: slot }); return; } // オンラインはサーバーで使う
+  if (battle.mode === 'online') { battle.wantSkill = slot; return; } // オンラインは次の入力といっしょに送る
   const b = battle.ar.bots[i]; useSkill(battle.ar, b, b.skills[slot]);
 }
 /* 押しているキー → 左右のモーター出力(motorFrom は core.js) */
@@ -1160,7 +1160,7 @@ function renderHud() {
 
 /* ===================== オンライン対戦 =====================
    試合の計算はサーバー。ここではキー入力と技を送り、30回/秒で届く状態を、間をなめらかにつないで描く */
-const NET = { ws: null, open: false, rtt: null };
+const NET = { ws: null, open: false, rtt: null, seq: 0 };
 const onlineOK = location.protocol === 'http:' || location.protocol === 'https:';
 function netConnect() {
   return new Promise((resolve, reject) => {
@@ -1170,7 +1170,7 @@ function netConnect() {
     try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { reject(e); return; }
     NET.ws = ws; NET.open = false;
     const to = setTimeout(() => { if (!NET.open) { try { ws.close(); } catch (e) { /* すでに閉じている */ } reject(new Error('timeout')); } }, 8000);
-    ws.onopen = () => { clearTimeout(to); NET.open = true; resolve(); };
+    ws.onopen = () => { clearTimeout(to); NET.open = true; NET.seq = 0; resolve(); };
     ws.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } onNet(m); };
     ws.onclose = () => { clearTimeout(to); const was = NET.open; NET.open = false; if (NET.ws === ws) NET.ws = null; if (was) onNetClosed(); else reject(new Error('closed')); };
     ws.onerror = () => {};
@@ -1233,13 +1233,15 @@ function onNet(m) {
   else if (m.t === 'opLeft') onOpLeft();
 }
 /* ---- 試合 ---- */
-function makeView(specs) { return { tick: 0, touching: false, events: [], shots: [], oils: [], bots: specs.map((s, i) => makeBot(s, START[i].x, START[i].y, START[i].th)) }; }
+/* 予測用のアリーナ。サーバーと同じ core.js の物理を、自分の入力で先に動かす */
+function makeArena(specs) { const ar = new Arena(); specs.forEach((s, i) => ar.add(makeBot(s, START[i].x, START[i].y, START[i].th))); return ar; }
 function onlineStart(m) {
   closeModal(); lobbyBusy(false);
   const you = m.you;
   const b = { mode: 'online', you, specs: m.specs, score: [0, 0], round: 1, history: [], fx: new FX(), speed: 1, paused: false, acc: 0, phase: 'count', lastCount: null,
-    tags: you === 0 ? ['あなた', '相手'] : ['相手', 'あなた'], viewer: you, human: [you === 0, you === 1], keysets: you === 0 ? ['solo', null] : [null, 'solo'], snaps: [], inBits: -1 };
-  b.ar = makeView(b.specs);
+    tags: you === 0 ? ['あなた', '相手'] : ['相手', 'あなた'], viewer: you, human: [you === 0, you === 1], keysets: you === 0 ? ['solo', null] : [null, 'solo'],
+    pending: [], wantSkill: -1, kb: [0, 0], off: [{ x: 0, y: 0, th: 0 }, { x: 0, y: 0, th: 0 }] };
+  b.ar = makeArena(b.specs);
   battle = b; show('sBattle'); battle = b;
   $('spdSeg').hidden = true; $('bReset').hidden = true; $('bPause').hidden = true;
   $('pad').hidden = !isTouch();
@@ -1248,33 +1250,54 @@ function onlineStart(m) {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   hideBanner(); hudCache = ['', ''];
 }
-function setPositions(v, cur, prev, a) {
-  cur.b.forEach((q, i) => {
-    const bot = v.bots[i], p = prev ? prev.b[i] : null;
-    if (p) { bot.x = lerp(p[0], q[0], a); bot.y = lerp(p[1], q[1], a); bot.th = p[2] + angDiff(q[2], p[2]) * a; }
-    else { bot.x = q[0]; bot.y = q[1]; bot.th = q[2]; }
-  });
-}
-function onSnap(m) {
-  const b = battle, v = b.ar;
-  if (m.rd !== b.round) { b.round = m.rd; b.fx.reset(); b.lastCount = null; b.snaps = []; } // 新しいラウンド
-  b.snaps.push({ m, at: performance.now() }); if (b.snaps.length > 3) b.snaps.shift();
-  v.tick = m.tk; v.touching = !!m.to; b.score = m.sc;
+/* サーバーから届いた「正しい状態」をアリーナにそのまま入れる */
+function restoreArena(ar, m) {
+  ar.tick = m.tk; ar.touching = !!m.to; ar.lock = m.lk ? { t: m.lk[0], x: m.lk[1], y: m.lk[2] } : null;
+  ar.pending = []; ar.events = [];
+  ar.shots = m.sh.map((q) => ({ x: q[0], y: q[1], vx: q[2], vy: q[3], owner: q[4], life: q[5], color: battle.specs[q[4]].color }));
+  ar.oils = m.oi.map((o) => ({ x: o[0], y: o[1], r: o[2], life: o[3], max: o[4] }));
   m.b.forEach((q, i) => {
-    const bot = v.bots[i], f = q[5];
-    bot.L = q[3]; bot.R = q[4]; bot.out = !!(f & 1); bot.wings = !!(f & 2); bot.wingUsed = !!(f & 4); bot.cl = f & 8 ? 'white' : 'black'; bot.cr = f & 16 ? 'white' : 'black';
+    const bot = ar.bots[i], f = q[5];
+    bot.x = q[0]; bot.y = q[1]; bot.th = q[2]; bot.L = q[3]; bot.R = q[4];
+    bot.out = !!(f & 1); bot.wings = !!(f & 2); bot.wingUsed = !!(f & 4);
     bot.liftT = q[6]; bot.deployT = q[7]; bot.stealthT = q[8]; bot.boostT = q[9]; bot.barrierT = q[10]; bot.pushF = q[11]; bot.press = q[12];
     bot.skills.forEach((id, k) => { bot.uses[id] = q[13][k]; bot.cd[id] = q[14][k]; });
+    bot.kx = q[15]; bot.ky = q[16]; bot.lastLift = q[17]; bot.contactTick = q[18]; bot.outTick = q[19];
+    ar.sense(bot);
   });
-  v.oils = m.oi.map((o) => ({ x: o[0], y: o[1], r: o[2], life: o[3] }));
+}
+/* 予測の1ステップ:サーバーと同じ順番(技 → モーター → 物理)。相手は最後にわかった入力のまま動くと考える */
+function predictTick(b, inp) {
+  const ar = b.ar, me = ar.bots[b.you], op = ar.bots[1 - b.you];
+  if (inp.s >= 0) useSkill(ar, me, me.skills[inp.s]);
+  if (!me.out && me.deployT === 0) { const [l, r] = motorFromBits(inp.k); me.L = l; me.R = r; }
+  if (!op.out && op.deployT === 0) { const [l, r] = motorFromBits(b.kb[1 - b.you]); op.L = l; op.R = r; }
+  ar.step();
+}
+function onSnap(m) {
+  const b = battle, ar = b.ar;
+  const newRound = m.rd !== b.round;
+  if (newRound) { b.round = m.rd; b.fx.reset(); b.lastCount = null; }
+  b.score = m.sc; b.kb = m.kb || [0, 0];
+  const ack = m.ack ? m.ack[b.you] : 0;
+  while (b.pending.length && b.pending[0].q <= ack) b.pending.shift(); // サーバーが使い終わった入力はすてる
+  const before = ar.bots.map((x, i) => ({ x: x.x + b.off[i].x, y: x.y + b.off[i].y, th: x.th + b.off[i].th }));
+  restoreArena(ar, m);
+  if (m.ph === 'fight') for (const p of b.pending) predictTick(b, p); // まだサーバーが使っていない入力をやり直す
+  ar.events = [];
+  // 予測がずれていた分は、急に飛ばないよう少しずつ直す(大きくずれたとき=ワープなどはすぐ直す)
+  ar.bots.forEach((x, i) => {
+    let dx = before[i].x - x.x, dy = before[i].y - x.y, dth = angDiff(before[i].th, x.th);
+    if (newRound || x.out || Math.hypot(dx, dy) > 12) { dx = 0; dy = 0; dth = 0; }
+    b.off[i] = { x: dx, y: dy, th: dth };
+  });
   if (m.ph === 'count') {
     const n = Math.ceil(m.cnt / sec(0.8));
     if (n !== b.lastCount && n > 0) { b.lastCount = n; showBanner(String(n), '', 0, true); SFX.play('count'); }
   }
   if (b.phase === 'count' && m.ph === 'fight') { showBanner('はっけよい!', '', 700, true); SFX.play('go'); }
   if (b.phase !== 'over') b.phase = m.ph;
-  setPositions(v, m, null, 1);
-  v.events = m.ev || []; b.fx.feed(v); v.events = [];
+  ar.events = m.ev || []; b.fx.feed(ar); ar.events = [];
 }
 function onRoundEnd(m) {
   const b = battle; b.score = m.sc; b.history.push({ round: m.rd, winner: m.w, kind: m.kind, note: m.note });
@@ -1320,16 +1343,28 @@ function inputBits() {
   return v;
 }
 /* 毎フレーム:入力が変わったら送る。届いた2つの状態の間をなめらかにつないで描く(1回ぶん=約0.03秒おくれて表示) */
-function onlineFrame(now) {
-  const b = battle, s = b.snaps;
-  if (b.phase !== 'over') { const bits = $('modal').hidden ? inputBits() : 0; if (bits !== b.inBits) { b.inBits = bits; netSend({ t: 'in', k: bits }); } }
-  if (!s.length) return;
-  const cur = s[s.length - 1], prev = s.length > 1 ? s[s.length - 2] : null;
-  const span = prev ? Math.max(16, cur.at - prev.at) : 33;
-  const a = prev ? clamp((now - cur.at) / span, 0, 1) : 1;
-  setPositions(b.ar, cur.m, prev && prev.m, a);
-  const back = (a - 1) * span / 1000; // 弾もロボと同じだけおくらせる
-  b.ar.shots = cur.m.sh.map((q) => ({ x: q[0] + q[2] * back, y: q[1] + q[3] * back, vx: q[2], vy: q[3], owner: q[4], color: b.specs[q[4]].color }));
+function onlineFrame(dt) {
+  const b = battle;
+  if (b.phase !== 'over') {
+    b.acc += dt; let n = 0;
+    while (b.acc >= DT && n < 8) { // 1ステップ(1/60秒)ごとに入力を送って、自分の画面ではすぐ動かす
+      b.acc -= DT; n++;
+      const inp = { q: ++NET.seq, k: $('modal').hidden ? inputBits() : 0, s: b.wantSkill };
+      b.wantSkill = -1;
+      netSend({ t: 'in', q: inp.q, k: inp.k, s: inp.s });
+      b.pending.push(inp); if (b.pending.length > 240) b.pending.shift();
+      if (b.phase === 'fight') predictTick(b, inp);
+    }
+    if (n >= 8) b.acc = 0;
+  }
+  const f = Math.exp(-dt / 0.07); // ずれの補正を少しずつ消す
+  for (const o of b.off) { o.x *= f; o.y *= f; o.th *= f; }
+}
+function drawOnline() { // 補正中のずれを足して描く
+  const b = battle, bots = b.ar.bots;
+  bots.forEach((x, i) => { x.x += b.off[i].x; x.y += b.off[i].y; x.th += b.off[i].th; });
+  drawArena($('cv'), b.ar, b.fx, b.tags, b.viewer);
+  bots.forEach((x, i) => { x.x -= b.off[i].x; x.y -= b.off[i].y; x.th -= b.off[i].th; });
 }
 
 /* ---------- メインループ ---------- */
@@ -1338,14 +1373,14 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (screen === 'sBattle' && battle) {
-    if (battle.mode === 'online') onlineFrame(now);
+    if (battle.mode === 'online') onlineFrame(dt);
     else if (!battle.paused && battle.phase !== 'over') {
       battle.acc += dt * battle.speed;
       let n = 0;
       while (battle && battle.acc >= DT && n < 40) { battle.acc -= DT; stepBattle(); n++; }
       if (battle && n >= 40) battle.acc = 0;
     }
-    if (battle && battle.ar) { drawArena($('cv'), battle.ar, battle.fx, battle.tags, battle.viewer); renderHud(); }
+    if (battle && battle.ar) { if (battle.mode === 'online') drawOnline(); else drawArena($('cv'), battle.ar, battle.fx, battle.tags, battle.viewer); renderHud(); }
   } else if (screen === 'sHome') {
     homeTh += dt * 0.6; fitCanvas($('homeCv')); drawPortrait($('homeCv'), me, homeTh, true);
   } else if (screen === 'sGarage') {

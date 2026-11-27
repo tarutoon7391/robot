@@ -45,15 +45,14 @@ function client(name, spec) {
     assert(A.snaps > 5 && A.last.ph === "count", "カウントダウン中の状態が届く(" + A.snaps + "回)");
     await wait(2400);
     assert(A.last.ph === "fight", "はっけよい → fight");
-    A.send({ t: "in", k: 1 }); // 前へ
-    A.send({ t: "sk", s: 0 });  // キャノン
+    A.send({ t: "in", q: 1, k: 1, s: 0 }); // 前へ + キャノン(入力は番号つき。とぎれたら最後の入力が続く)
     await wait(400);
     const evs = [];
     const t0 = Date.now(); let got = null;
     while (Date.now() - t0 < 15000 && !got) { if (A.last && A.last.ev) evs.push(...A.last.ev); got = A.msgs.find((m) => m.t === "re"); await wait(30); }
     assert(got && got.w === 0, "前に進んだAが勝つ(" + (got && got.kind) + ")");
     const rate = A.snaps / ((Date.now() - t0) / 1000 + 3);
-    assert(rate > 20, "状態はだいたい30回/秒(" + rate.toFixed(1) + ")");
+    assert(rate > 40, "状態はだいたい60回/秒(" + rate.toFixed(1) + ")");
     // 2ラウンド目もAが勝って試合終了
     A.msgs.length = 0;
     const over = await A.until((m) => m.t === "over", 25000, "over");
@@ -82,7 +81,7 @@ function client(name, spec) {
     await C.until((m) => m.t === "opLeft", 3000, "opLeft on close");
     assert(true, "切断も opLeft");
     // 変なメッセージで落ちない
-    C.ws.send("not json"); C.send({ t: "sk", s: 99 }); C.send({ t: "in", k: "x" }); C.send({ t: "join", code: null });
+    C.ws.send("not json"); C.send({ t: "in", q: "a", k: "x", s: 99 }); C.send({ t: "in" }); C.send({ t: "join", code: null });
     await wait(200);
     C.send({ t: "ping", c: 1 });
     await C.until((m) => m.t === "pong", 2000, "pong");

@@ -1,8 +1,9 @@
 // ロボ相撲バトル オンライン対戦サーバー
 // - public/ の静的ファイルを配信する
 // - /ws の WebSocket で2人対戦のルームを管理する(クイックマッチ / ルームコード)
-// - 試合の計算はサーバーで行う(public/core.js をそのまま使う)。60回/秒で進めて、30回/秒で状態を送る
-//   ブラウザはキー入力と技ボタンを送り、届いた状態を描くだけ
+// - 試合の計算はサーバーで行う(public/core.js をそのまま使う)。60回/秒で進めて、毎回状態を送る
+// - ブラウザは毎ステップ「番号つきの入力」を送る。サーバーは1ステップに1つずつ使い、どこまで使ったか(ack)を返す
+//   → ブラウザは自分の入力を先に動かして(予測)、届いた正しい状態から未処理の入力をやり直す(遅延をかくす)
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -11,7 +12,7 @@ const C = require("./public/core.js");
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, "public");
-const SNAP_EVERY = 2;                 // 2ステップごと(30回/秒)に状態を送る
+const SNAP_EVERY = 1;                 // 毎ステップ(60回/秒)状態を送る
 const COUNT_T = C.sec(2.4), END_T = C.sec(2.3);
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const START = [{ x: -25, y: 0, th: 0 }, { x: 25, y: 0, th: Math.PI }];
@@ -61,22 +62,22 @@ function send(cl, msg) { if (cl && cl.ws.readyState === 1) cl.ws.send(JSON.strin
 function sendAll(room, msg) { const s = JSON.stringify(msg); for (const p of room.players) if (p && p.ws.readyState === 1) p.ws.send(s); }
 
 function makeRoom(players, code) {
-  const room = { code: code || newCode(), players, phase: "wait", ar: null, score: [0, 0], round: 0, history: [], phaseT: 0, skq: [], evBuf: [], rematch: new Set(), steps: 0 };
+  const room = { code: code || newCode(), players, phase: "wait", ar: null, score: [0, 0], round: 0, history: [], phaseT: 0, evBuf: [], rematch: new Set(), steps: 0 };
   rooms.set(room.code, room);
-  players.forEach((p, i) => { p.room = room; p.idx = i; p.input = 0; });
+  players.forEach((p, i) => { p.room = room; p.idx = i; p.q = []; p.lastK = 0; });
   return room;
 }
 function startMatch(room) {
   room.specs = room.players.map((p) => p.spec);
   room.score = [0, 0]; room.round = 0; room.history = []; room.rematch.clear();
-  room.players.forEach((p, i) => { p.idx = i; p.input = 0; send(p, { t: "start", you: i, specs: room.specs, code: room.code }); });
+  room.players.forEach((p, i) => { p.idx = i; p.q = []; p.lastK = 0; send(p, { t: "start", you: i, specs: room.specs, code: room.code }); });
   nextRound(room);
 }
 function nextRound(room) {
   room.round++;
   const ar = new C.Arena();
   room.specs.forEach((s, i) => ar.add(C.makeBot(s, START[i].x, START[i].y, START[i].th)));
-  room.ar = ar; room.phase = "count"; room.phaseT = COUNT_T; room.skq = []; room.evBuf = [];
+  room.ar = ar; room.phase = "count"; room.phaseT = COUNT_T; room.evBuf = [];
 }
 function endRound(room, r) {
   if (r.winner >= 0) room.score[r.winner]++;
@@ -84,8 +85,16 @@ function endRound(room, r) {
   room.phase = "end"; room.phaseT = END_T;
   sendAll(room, { t: "re", rd: room.round, w: r.winner, kind: r.kind, note: r.note || "", sc: room.score });
 }
+/* 入力は1ステップに1つずつ使う。たまりすぎたら(通信のゆれ)古いものをとばして追いつく。技はとばさない */
+function takeInput(p) {
+  const skills = [];
+  while (p.q.length > 4) { const x = p.q.shift(); p.lastK = x.k; p.ack = x.q; if (x.s >= 0) skills.push(x.s); }
+  if (p.q.length) { const x = p.q.shift(); p.lastK = x.k; p.ack = x.q; if (x.s >= 0) skills.push(x.s); }
+  return skills;
+}
 function stepRoom(room) {
   const ar = room.ar;
+  const skills = room.players.map(takeInput);
   if (room.phase === "count") { if (--room.phaseT <= 0) room.phase = "fight"; }
   else if (room.phase === "end") {
     if (--room.phaseT <= 0) {
@@ -95,12 +104,12 @@ function stepRoom(room) {
       } else nextRound(room);
     }
   } else if (room.phase === "fight") {
-    for (const q of room.skq) { const b = ar.bots[q.i]; if (b) C.useSkill(ar, b, b.skills[q.s]); }
-    room.skq = [];
+    // ブラウザの予測と同じ順番:技 → モーター → 1ステップ
+    skills.forEach((list, i) => { const b = ar.bots[i]; for (const s of list) C.useSkill(ar, b, b.skills[s]); });
     room.players.forEach((p, i) => {
       const b = ar.bots[i];
       if (b.out || b.deployT > 0) return;
-      const [l, r] = C.motorFromBits(p.input); b.L = l; b.R = r;
+      const [l, r] = C.motorFromBits(p.lastK); b.L = l; b.R = r;
     });
     ar.step();
     for (const e of ar.events) room.evBuf.push(e);
@@ -110,15 +119,18 @@ function stepRoom(room) {
   if (room.phase !== "over" && ++room.steps % SNAP_EVERY === 0) { sendAll(room, snapshot(room)); room.evBuf = []; }
 }
 const r2 = (v) => Math.round(v * 100) / 100;
+const r3 = (v) => Math.round(v * 1000) / 1000;
 function snapshot(room) {
   const ar = room.ar;
   return {
     t: "s", ph: room.phase, cnt: room.phase === "count" ? room.phaseT : 0, tk: ar.tick, rd: room.round, sc: room.score, to: ar.touching ? 1 : 0,
+    ack: room.players.map((p) => p.ack), kb: room.players.map((p) => p.lastK), lk: ar.lock ? [ar.lock.t, r2(ar.lock.x), r2(ar.lock.y)] : null,
     b: ar.bots.map((b) => [r2(b.x), r2(b.y), r2(b.th), b.L, b.R,
       (b.out ? 1 : 0) | (b.wings ? 2 : 0) | (b.wingUsed ? 4 : 0) | (b.cl === "white" ? 8 : 0) | (b.cr === "white" ? 16 : 0),
-      b.liftT, b.deployT, b.stealthT, b.boostT, b.barrierT, r2(b.pushF), b.press, b.skills.map((id) => b.uses[id]), b.skills.map((id) => b.cd[id])]),
-    sh: ar.shots.map((s) => [r2(s.x), r2(s.y), r2(s.vx), r2(s.vy), s.owner]),
-    oi: ar.oils.map((o) => [r2(o.x), r2(o.y), o.r, o.life]),
+      b.liftT, b.deployT, b.stealthT, b.boostT, b.barrierT, r2(b.pushF), b.press, b.skills.map((id) => b.uses[id]), b.skills.map((id) => b.cd[id]),
+      r3(b.kx), r3(b.ky), b.lastLift, b.contactTick, b.outTick]),
+    sh: ar.shots.map((s) => [r2(s.x), r2(s.y), r2(s.vx), r2(s.vy), s.owner, s.life]),
+    oi: ar.oils.map((o) => [r2(o.x), r2(o.y), o.r, o.life, o.max]),
     ev: room.evBuf,
   };
 }
@@ -151,14 +163,16 @@ setInterval(() => {
 // ---------- WebSocket ----------
 const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 16 * 1024 });
 wss.on("connection", (ws) => {
-  const cl = { id: nextId++, ws, spec: cleanSpec(null), room: null, idx: 0, input: 0, alive: true };
+  const cl = { id: nextId++, ws, spec: cleanSpec(null), room: null, idx: 0, q: [], lastK: 0, ack: 0, alive: true };
   ws.on("pong", () => { cl.alive = true; });
   ws.on("message", (raw) => {
     let m;
     try { m = JSON.parse(String(raw)); } catch (e) { return; }
     if (!m || typeof m.t !== "string") return;
-    if (m.t === "in") { cl.input = (m.k | 0) & 15; return; }
-    if (m.t === "sk") { const room = cl.room; if (room && room.phase === "fight" && room.skq.length < 20) room.skq.push({ i: cl.idx, s: Math.max(0, Math.min(2, m.s | 0)) }); return; }
+    if (m.t === "in") { // 番号つきの入力(1ステップぶん)
+      if (cl.q.length < 60) cl.q.push({ q: Number.isFinite(m.q) ? m.q : 0, k: (m.k | 0) & 15, s: Number.isInteger(m.s) && m.s >= 0 && m.s <= 2 ? m.s : -1 });
+      return;
+    }
     if (m.t === "ping") { send(cl, { t: "pong", c: m.c }); return; }
     if (m.t === "quick" || m.t === "create" || m.t === "join") {
       leaveRoom(cl);
